@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { colorNameFromRgb, dominantColors, matchInspiration, pickItems, recommendOutfits, retailerSearchUrl, shoppingAlternatives } from '../src/data/styling.ts'
+import { colorNameFromRgb, dominantColors, inspirationShoppingQuery, matchInspiration, pickItems, recommendOutfits, retailerSearchUrl, shoppingAlternatives, wardrobeShoppingQuery } from '../src/data/styling.ts'
 import { migrateSavedOutfits, migrateWardrobe } from '../src/data/wardrobe-migration.ts'
 import type { WardrobeCategory, WardrobeItem } from '../src/types.ts'
 
@@ -197,14 +197,37 @@ test('image palettes guide matching and color extraction works locally', () => {
   const blueJeans = item('blue-jeans', 'Bottoms', { name: 'Blue straight jeans', color: 'Blue' })
   const beigeShoes = item('beige-shoes', 'Shoes', { name: 'Beige trainers', color: 'Beige' })
   const blackBag = item('black-bag', 'Bags', { name: 'Black tote', color: 'Black' })
-  const result = matchInspiration('', [blackTop, blueJeans, beigeShoes, blackBag], ['black', 'blue', 'beige'])
-
-  assert.equal(result.matches.length, 4)
-  assert.deepEqual(result.matches.map((match) => match.best), [blackTop, blueJeans, beigeShoes, blackBag])
-  assert.ok(result.matches.every((match) => match.closeMatch))
+  assert.deepEqual(matchInspiration('', [blackTop, blueJeans, beigeShoes, blackBag], ['black', 'blue', 'beige']), {
+    matches: [],
+    hasTargets: false,
+  })
   assert.equal(colorNameFromRgb(12, 12, 12), 'black')
   assert.equal(colorNameFromRgb(250, 250, 250), 'white')
   assert.deepEqual(dominantColors([[0, 0, 0], [1, 1, 1], [255, 255, 255]]), ['black', 'white'])
+
+  const blackBlazer = item('black-blazer', 'Outerwear', {
+    name: 'Black tailored silk blazer',
+    color: 'Black',
+    material: 'silk',
+    fit: 'tailored',
+  })
+  const creamBlazer = item('cream-blazer', 'Outerwear', {
+    name: 'Cream tailored silk blazer',
+    color: 'Cream',
+    material: 'silk',
+    fit: 'tailored',
+  })
+  const darkPhotoColors = dominantColors([[12, 12, 12], [20, 20, 20]])
+  const lightPhotoColors = dominantColors([[240, 230, 215], [245, 236, 220]])
+  const darkPhoto = matchInspiration('tailored silk blazer', [blackBlazer, creamBlazer], darkPhotoColors, 'Elegant').matches[0]
+  const lightPhoto = matchInspiration('tailored silk blazer', [blackBlazer, creamBlazer], lightPhotoColors, 'Elegant').matches[0]
+  const darkQuery = inspirationShoppingQuery(darkPhoto, 'Elegant')
+  const lightQuery = inspirationShoppingQuery(lightPhoto, 'Elegant')
+  assert.equal(darkPhoto.best, blackBlazer)
+  assert.equal(lightPhoto.best, creamBlazer)
+  assert.equal(darkQuery, 'elegant black tailored silk blazer')
+  assert.equal(lightQuery, 'elegant cream tailored silk blazer')
+  assert.notEqual(shoppingAlternatives(darkQuery)[0].url, shoppingAlternatives(lightQuery)[0].url)
 
   const paletteTop = item('palette-top', 'Tops', { name: 'Black cotton tee', color: 'Black' })
   const nonPaletteTop = item('non-palette-top', 'Tops', { name: 'White cotton tee', color: 'White' })
@@ -283,4 +306,38 @@ test('retailer searches use encoded queries and the correct retailer routes', ()
     ['Nordstrom', 'Premium'],
   ])
   assert.ok(shoppingLinks.every(({ url }) => url.includes(encodeURIComponent('ivory linen relaxed-fit blazer'))))
+})
+
+test('shopping search queries change with each unowned item and retain its details', () => {
+  const jacket = item('needed-jacket', 'Outerwear', {
+    name: 'Cropped leather jacket',
+    color: 'Red',
+    material: 'Leather',
+    fit: 'Cropped',
+    style: 'Streetwear',
+    owned: false,
+  })
+  const trousers = item('needed-trousers', 'Bottoms', {
+    name: 'Wide-leg trousers',
+    color: 'Cream',
+    material: 'Linen',
+    fit: 'High-rise wide-leg',
+    style: 'Elegant',
+    owned: false,
+  })
+  const jacketQuery = wardrobeShoppingQuery(jacket)
+  const trousersQuery = wardrobeShoppingQuery(trousers)
+  const jacketLinks = shoppingAlternatives(jacketQuery)
+  const trousersLinks = shoppingAlternatives(trousersQuery)
+
+  assert.equal(jacketQuery, 'red leather cropped streetwear jacket')
+  assert.equal(trousersQuery, 'cream linen high-rise wide-leg elegant trousers')
+  assert.deepEqual(jacketLinks.map(({ retailer }) => retailer), ['Target', 'Old Navy', 'Nordstrom'])
+  assert.deepEqual(trousersLinks.map(({ retailer }) => retailer), ['Target', 'Old Navy', 'Nordstrom'])
+  assert.notDeepEqual(jacketLinks.map(({ url }) => url), trousersLinks.map(({ url }) => url))
+  assert.ok(jacketLinks.every(({ url }) => url.includes(encodeURIComponent(jacketQuery))))
+  assert.ok(trousersLinks.every(({ url }) => url.includes(encodeURIComponent(trousersQuery))))
+
+  const missingBoot = matchInspiration('a pair of black leather boots', [], [], 'Streetwear').matches[0]
+  assert.equal(inspirationShoppingQuery(missingBoot, 'Streetwear'), 'streetwear black leather boots')
 })

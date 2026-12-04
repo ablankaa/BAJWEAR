@@ -217,20 +217,15 @@ export function matchInspiration(
       .replace(/^[,;:\s]+/, '')
       .replace(/^(?:a|an|the)\s+/i, '')
     const lowerSegment = segment.toLowerCase()
-    const color = inspirationColors.find((candidate) => lowerSegment.includes(candidate))
+    const colorWordsText = ` ${lowerSegment.replace(/[^a-z]+/g, ' ')} `
+    const color = inspirationColors.find((candidate) => colorWordsText.includes(` ${candidate} `))
     const colorWords = new Set(color?.split(' ') ?? [])
     const tokens = [...new Set(lowerSegment.match(/[a-z]{3,}/g) ?? [])]
       .filter((token) => !inspirationStopWords.has(token) && !genericGarmentTerms.has(token) && !colorWords.has(token))
-    return { category: garment.category, color, query: segment || garment.category, tokens }
+    const paletteColor = color ? undefined : imageColors[0]
+    const query = [paletteColor, segment].filter(Boolean).join(' ').trim()
+    return { category: garment.category, color, query: query || garment.category, tokens }
   })
-
-  if (!targets.length && imageColors.length) {
-    const paletteCategories: WardrobeCategory[] = ['Tops', 'Bottoms', 'Shoes', 'Bags']
-    targets.push(...paletteCategories.map((category, index) => {
-      const color = imageColors[index % imageColors.length]
-      return { category, color, query: `${color} ${category.toLowerCase()}`, tokens: [] as string[] }
-    }))
-  }
 
   const selectedStyleTerms = styleKeywords[style.toLowerCase()] ?? (style ? [style.toLowerCase()] : [])
   const matches = targets.map((target): InspirationMatch => {
@@ -316,4 +311,26 @@ export function shoppingAlternatives(query: string) {
     { retailer: 'Old Navy', priceTier: 'Mid-range', url: retailerSearchUrl('Old Navy', query) },
     { retailer: 'Nordstrom', priceTier: 'Premium', url: retailerSearchUrl('Nordstrom', query) },
   ] as const
+}
+
+function buildShoppingQuery(...details: string[]) {
+  const stopWords = new Set(['a', 'an', 'the', 'pair', 'of', 'with', 'and', 'for', 'wearing', 'wear', 'please'])
+  const seen = new Set<string>()
+  return details.flatMap((detail) => detail.toLowerCase().replace(/[,:;]/g, ' ').split(/\s+/))
+    .filter((term) => {
+      if (!term || stopWords.has(term) || seen.has(term)) return false
+      seen.add(term)
+      return true
+    })
+    .join(' ')
+}
+
+export function inspirationShoppingQuery(match: InspirationMatch, aesthetic: string) {
+  return buildShoppingQuery(aesthetic, match.query)
+}
+
+export function wardrobeShoppingQuery(item: WardrobeItem) {
+  const details = [item.color, item.material, item.fit, item.style, item.name]
+    .filter((detail) => detail && !['personal', 'not specified'].includes(detail.toLowerCase()))
+  return buildShoppingQuery(...details)
 }

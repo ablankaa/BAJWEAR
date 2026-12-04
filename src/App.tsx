@@ -7,7 +7,7 @@ import {
   Camera, ExternalLink, Droplets, Wind, Umbrella,
 } from 'lucide-react'
 import { migrateSavedOutfits, migrateWardrobe, wardrobe as sampleWardrobe } from './data/wardrobe'
-import { dominantColors, matchInspiration, pickItems, recommendOutfits, shoppingAlternatives } from './data/styling'
+import { dominantColors, inspirationShoppingQuery, matchInspiration, pickItems, recommendOutfits, shoppingAlternatives, wardrobeShoppingQuery } from './data/styling'
 import type { WeatherCondition } from './data/styling'
 import type { Outfit, WardrobeItem } from './types'
 import './App.css'
@@ -440,7 +440,7 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
             <label>Temperature <b>{temperature}°C</b><input type="range" min="-5" max="35" value={temperature} onChange={(event) => { setTemperature(Number(event.target.value)); setRecreated(false) }} /></label>
             <label>Weather<select value={weather} onChange={(event) => { setWeather(event.target.value as WeatherCondition); setRecreated(false) }}>{(['Clear', 'Rainy', 'Windy', 'Snowy'] as const).map((condition) => <option key={condition}>{condition}</option>)}</select></label>
           </div>
-          <p className="assistive-disclaimer">The image is analyzed on your device for dominant colors only. Garment and aesthetic matching uses your description and selections; the image is not uploaded to a service.</p>
+          <p className="assistive-disclaimer">The image is analyzed on your device for dominant colors only. Garment type, cut and material must be described; the selected aesthetic and those details guide the retailer searches. The image is not uploaded to a service.</p>
           <button className="primary-button wide" onClick={recreate} disabled={imageAnalyzing}>{imageAnalyzing ? 'Reading image colors…' : 'Create 3 inspired outfits'} <WandSparkles size={17} /></button>
         </section>
         {recreated ? <section className="comparison">
@@ -456,11 +456,12 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
             <div><h3>Your best alternatives</h3>{matches.flatMap((match) => (match.closeMatch ? match.alternatives.slice(0, 1) : match.alternatives.slice(0, 2)).map((item) => <p key={`${match.category}-${item.id}`}><ArrowLeft size={14} /> {item.name}</p>))}{!matches.some((match) => match.alternatives.length) && <p>Describe a garment or accessory to find wardrobe alternatives.</p>}</div>
             <div><h3>Missing from your wardrobe</h3>{missing.length ? missing.map((match) => {
               const query = match.query.length > 2 ? match.query : match.category
+              const shoppingQuery = inspirationShoppingQuery(match, imageStyle)
               return <article className="missing-recommendation" key={`${match.category}-${query}`}>
                 <div className="missing-reference">{preview ? <img src={preview} alt={`Inspiration reference for ${query}`} /> : <div className="inspiration-reference-placeholder"><Layers3 size={22} />Describe your inspiration to see matches</div>}<span>Inspiration reference</span></div>
                 <b>{query}</b>
-                <small>Specific retailer searches retain the color, cut, material and style you described. Check listings, price and availability with each retailer.</small>
-                {shoppingAlternatives(query).map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noreferrer">{retailer} · {priceTier} <ExternalLink size={13} /></a>)}
+                <small>Searches include the selected {imageStyle} aesthetic and the item's described color, cut and material. Confirm the results with each retailer.</small>
+                {shoppingAlternatives(shoppingQuery).map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noreferrer">{retailer} · {priceTier} <ExternalLink size={13} /></a>)}
               </article>
             }) : <p>{hasTargets ? 'Your wardrobe has a close match for each described category.' : 'Add a garment description to check exact wardrobe matches.'}</p>}</div>
           </div>
@@ -559,9 +560,7 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
               <div className="shopping-owned"><Check size={16} /><span><b>Recommendations follow your inspiration.</b> Describe an item on the recreation screen to see three color- and style-specific retailer searches.</span></div>
               <p className="shopping-disclaimer">Links open retailer search results, not verified product pages. BAJ WEAR does not have live product feeds, so product photos, stock and prices are provided by the retailer and should be confirmed there.</p>
               {missing.length ? <div className="shopping-grid">{missing.map((item) => {
-                const query = [item.color, item.material, item.fit, item.style, item.name]
-                  .filter((detail) => detail && !['personal', 'not specified'].includes(detail.toLowerCase()))
-                  .join(' ')
+                const query = wardrobeShoppingQuery(item)
                 const alternatives = [...shoppingAlternatives(query)].sort((left, right) =>
                   Number(right.priceTier === budget) - Number(left.priceTier === budget))
                 return <article className="shopping-card" key={item.id}><div><WardrobePhoto item={item} decorative /><span>Wardrobe photo reference</span></div><p className="eyebrow">{item.category}</p><h2>{item.name}</h2><p>{item.color} · {item.material} · {item.fit}</p><div className="shopping-links">{alternatives.map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noreferrer">{retailer} · {priceTier} <ExternalLink size={14} /></a>)}<small>Search results · Confirm product details with the retailer</small></div></article>
