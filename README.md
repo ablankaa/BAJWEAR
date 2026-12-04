@@ -7,7 +7,7 @@ A premium fashion wardrobe and outfit-styling application. BAJ WEAR helps users 
 ## Main features
 
 - 104-item photographic wardrobe with categories, search and favorites
-- Add and manage wardrobe pieces
+- Add and manage wardrobe pieces, mark ownership and build a persistent shopping list
 - Three distinct, non-repeating outfit recommendations tuned for occasion, aesthetic, temperature and weather
 - Style profiles for Streetwear, Old Money, Clean Girl, Y2K, Scandinavian, Casual, Elegant and Luxury, with optional text preferences
 - Pinterest and TikTok recreation flow with on-device image-palette sampling and garment/style-assisted matching

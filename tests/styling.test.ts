@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { colorNameFromRgb, dominantColors, matchInspiration, pickItems, recommendOutfits, retailerSearchUrl } from '../src/data/styling.ts'
+import { colorNameFromRgb, dominantColors, matchInspiration, pickItems, recommendOutfits, retailerSearchUrl, shoppingAlternatives } from '../src/data/styling.ts'
 import { migrateSavedOutfits, migrateWardrobe } from '../src/data/wardrobe-migration.ts'
 import type { WardrobeCategory, WardrobeItem } from '../src/types.ts'
 
@@ -239,6 +239,18 @@ test('wardrobe updates retain personal pieces, favorites and saved outfit refere
   assert.deepEqual(migratedOutfits[0].itemIds, [blackTop.id])
 })
 
+test('wardrobe migration preserves explicit ownership and defaults new catalog items to owned', () => {
+  const updatedTop = item('tops-1', 'Tops', { name: 'White tee', owned: true })
+  const newlyAddedBottom = item('bottoms-12', 'Bottoms', { name: 'Straight jeans', owned: true })
+  const migrated = migrateWardrobe(
+    [item('tops-1', 'Tops', { name: 'White tee', owned: false })],
+    [updatedTop, newlyAddedBottom],
+  )
+
+  assert.equal(migrated.find((piece) => piece.id === 'tops-1')?.owned, false)
+  assert.equal(migrated.find((piece) => piece.id === 'bottoms-12')?.owned, true)
+})
+
 test('retailer searches use encoded queries and the correct retailer routes', () => {
   assert.equal(
     retailerSearchUrl('Amazon', 'oversized hoodie & jeans'),
@@ -264,4 +276,11 @@ test('retailer searches use encoded queries and the correct retailer routes', ()
     retailerSearchUrl('Old Navy', 'ivory linen relaxed-fit blazer'),
     'https://oldnavy.gap.com/browse/search.do?searchText=ivory%20linen%20relaxed-fit%20blazer',
   )
+  const shoppingLinks = shoppingAlternatives('ivory linen relaxed-fit blazer')
+  assert.deepEqual(shoppingLinks.map(({ retailer, priceTier }) => [retailer, priceTier]), [
+    ['Target', 'Affordable'],
+    ['Old Navy', 'Mid-range'],
+    ['Nordstrom', 'Premium'],
+  ])
+  assert.ok(shoppingLinks.every(({ url }) => url.includes(encodeURIComponent('ivory linen relaxed-fit blazer'))))
 })

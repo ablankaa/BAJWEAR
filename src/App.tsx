@@ -7,7 +7,7 @@ import {
   Camera, ExternalLink, Droplets, Wind, Umbrella,
 } from 'lucide-react'
 import { migrateSavedOutfits, migrateWardrobe, wardrobe as sampleWardrobe } from './data/wardrobe'
-import { dominantColors, matchInspiration, pickItems, recommendOutfits, retailerSearchUrl } from './data/styling'
+import { dominantColors, matchInspiration, pickItems, recommendOutfits, shoppingAlternatives } from './data/styling'
 import type { WeatherCondition } from './data/styling'
 import type { Outfit, WardrobeItem } from './types'
 import './App.css'
@@ -190,14 +190,14 @@ function HomePage({ wardrobe, saved, navigate }: { wardrobe: WardrobeItem[]; sav
   )
 }
 
-function WardrobeCard({ item, compact = false, onFavorite }: { item: WardrobeItem; compact?: boolean; onFavorite?: () => void }) {
+function WardrobeCard({ item, compact = false, onFavorite, onToggleOwned }: { item: WardrobeItem; compact?: boolean; onFavorite?: () => void; onToggleOwned?: () => void }) {
   return (
     <article className={compact ? 'wardrobe-card compact' : 'wardrobe-card'}>
       <div className="wardrobe-image">
         <WardrobePhoto item={item} />
         {onFavorite && <button className={item.favorite ? 'heart favorite' : 'heart'} onClick={onFavorite} aria-label="Favorite item"><Heart size={17} fill={item.favorite ? 'currentColor' : 'none'} /></button>}
       </div>
-      <div className="wardrobe-info"><p>{item.brand || 'Photographic sample'}</p><h3>{item.name}</h3>{!compact && <div><span>{item.color}</span><span>{item.category}</span></div>}</div>
+      <div className="wardrobe-info"><p>{item.brand || 'Photographic sample'}</p><h3>{item.name}</h3>{!compact && <><div><span>{item.color}</span><span>{item.category}</span></div>{onToggleOwned && <button className={item.owned ? 'ownership-toggle owned' : 'ownership-toggle needed'} onClick={onToggleOwned} aria-pressed={item.owned}>{item.owned ? <><Check size={13} /> In my wardrobe</> : <><ShoppingBag size={13} /> Need this</>}</button>}</>}</div>
     </article>
   )
 }
@@ -210,9 +210,10 @@ function WardrobePage({ wardrobe, setWardrobe, showToast }: { wardrobe: Wardrobe
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All')
   const [addOpen, setAddOpen] = useState(false)
-  const categories = ['All', 'Tops', 'Bottoms', 'Dresses', 'Knitwear', 'Outerwear', 'Shoes', 'Bags', 'Jewelry', 'Accessories']
+  const categories = ['All', 'Need to buy', 'Tops', 'Bottoms', 'Dresses', 'Knitwear', 'Outerwear', 'Shoes', 'Bags', 'Jewelry', 'Accessories']
   const filtered = wardrobe.filter((item) =>
-    (category === 'All' || item.category === category) &&
+    (category === 'All' || category === 'Need to buy' || item.category === category) &&
+    (category !== 'Need to buy' || !item.owned) &&
     (`${item.name} ${item.brand} ${item.color}`.toLowerCase().includes(query.toLowerCase())),
   )
 
@@ -237,12 +238,15 @@ function WardrobePage({ wardrobe, setWardrobe, showToast }: { wardrobe: Wardrobe
 
   return (
     <div className="page">
-      <header className="page-header"><div><p className="eyebrow">YOUR COLLECTION</p><h1>My Wardrobe</h1><p>{wardrobe.length} pieces · Photographic samples across every category</p><p className="catalog-note">90 unbranded sample pieces photographed by Shopify Burst; no brand or retailer affiliation is implied.</p></div><button className="primary-button" onClick={() => setAddOpen(true)}><Plus size={17} /> Add to Wardrobe</button></header>
+      <header className="page-header"><div><p className="eyebrow">YOUR COLLECTION</p><h1>My Wardrobe</h1><p>{wardrobe.length} pieces · Photographic samples across every category</p><p className="catalog-note">104 unbranded sample pieces photographed by Shopify Burst and Unsplash; no brand or retailer affiliation is implied.</p></div><button className="primary-button" onClick={() => setAddOpen(true)}><Plus size={17} /> Add to Wardrobe</button></header>
       <div className="wardrobe-toolbar">
         <label className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search brand, piece or color" /></label>
         <div className="category-pills">{categories.map((name) => <button key={name} className={category === name ? 'active' : ''} onClick={() => setCategory(name)}>{name}</button>)}</div>
       </div>
-      {filtered.length ? <div className="wardrobe-grid">{filtered.map((item) => <WardrobeCard key={item.id} item={item} onFavorite={() => toggleFavorite(item.id)} />)}</div> : <EmptyState title="No pieces found" copy="Try another search or category." />}
+      {filtered.length ? <div className="wardrobe-grid">{filtered.map((item) => <WardrobeCard key={item.id} item={item} onFavorite={() => toggleFavorite(item.id)} onToggleOwned={() => {
+        setWardrobe((items) => items.map((piece) => piece.id === item.id ? { ...piece, owned: !piece.owned } : piece))
+        showToast(item.owned ? 'Moved to your shopping list' : 'Marked as owned')
+      }} />)}</div> : <EmptyState title={category === 'Need to buy' ? 'No items on your shopping list' : 'No pieces found'} copy={category === 'Need to buy' ? 'Mark any piece as “Need this” to add it to your shopping list.' : 'Try another search or category.'} />}
       {addOpen && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setAddOpen(false)}><form className="modal" onSubmit={addItem}>
         <div className="modal-heading"><div><p className="eyebrow">NEW PIECE</p><h2>Add to your wardrobe</h2></div><button type="button" onClick={() => setAddOpen(false)}><X size={20} /></button></div>
         <label>Clothing name<input name="name" required placeholder="Cream wool cardigan" /></label>
@@ -456,9 +460,7 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
                 <div className="missing-reference">{preview ? <img src={preview} alt={`Inspiration reference for ${query}`} /> : <div className="inspiration-reference-placeholder"><Layers3 size={22} />Describe your inspiration to see matches</div>}<span>Inspiration reference</span></div>
                 <b>{query}</b>
                 <small>Specific retailer searches retain the color, cut, material and style you described. Check listings, price and availability with each retailer.</small>
-                <a href={retailerSearchUrl('Target', query)} target="_blank" rel="noreferrer">Target · Affordable <ExternalLink size={13} /></a>
-                <a href={retailerSearchUrl('Old Navy', query)} target="_blank" rel="noreferrer">Old Navy · Mid-range <ExternalLink size={13} /></a>
-                <a href={retailerSearchUrl('Nordstrom', query)} target="_blank" rel="noreferrer">Nordstrom · Premium <ExternalLink size={13} /></a>
+                {shoppingAlternatives(query).map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noreferrer">{retailer} · {priceTier} <ExternalLink size={13} /></a>)}
               </article>
             }) : <p>{hasTargets ? 'Your wardrobe has a close match for each described category.' : 'Add a garment description to check exact wardrobe matches.'}</p>}</div>
           </div>
@@ -551,23 +553,20 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
         function ShoppingPage({ wardrobe, navigate }: { wardrobe: WardrobeItem[]; navigate: (page: Page) => void }) {
           const [budget, setBudget] = useState('Mid-range')
           const missing = wardrobe.filter((item) => !item.owned)
-          const priceTiers = [
-            { retailer: 'Target' as const, label: 'Affordable' },
-            { retailer: 'Old Navy' as const, label: 'Mid-range' },
-            { retailer: 'Nordstrom' as const, label: 'Premium' },
-          ]
-          const orderedPriceTiers = [...priceTiers].sort((left, right) =>
-            Number(right.label === budget) - Number(left.label === budget))
           return (
             <div className="page">
               <header className="page-header"><div><p className="eyebrow">ONLY WHAT'S MISSING</p><h1>Complete the Look</h1><p>Search specific retailer results for items not in your wardrobe.</p></div><label className="budget-select">Preferred price<select value={budget} onChange={(event) => setBudget(event.target.value)}><option>Affordable</option><option>Mid-range</option><option>Premium</option></select></label></header>
               <div className="shopping-owned"><Check size={16} /><span><b>Recommendations follow your inspiration.</b> Describe an item on the recreation screen to see three color- and style-specific retailer searches.</span></div>
               <p className="shopping-disclaimer">Links open retailer search results, not verified product pages. BAJ WEAR does not have live product feeds, so product photos, stock and prices are provided by the retailer and should be confirmed there.</p>
               {missing.length ? <div className="shopping-grid">{missing.map((item) => {
-                const query = `${item.color} ${item.material} ${item.fit} ${item.name}`.trim()
-                return <article className="shopping-card" key={item.id}><div><WardrobePhoto item={item} decorative /><span>Wardrobe photo reference</span></div><p className="eyebrow">{item.category}</p><h2>{item.name}</h2><p>{item.color} · {item.material} · {item.fit}</p><div className="shopping-links">{orderedPriceTiers.map(({ retailer, label }) => <a key={retailer} href={retailerSearchUrl(retailer, query)} target="_blank" rel="noreferrer">{retailer} · {label} <ExternalLink size={14} /></a>)}<small>Search results · Confirm product details with the retailer</small></div></article>
+                const query = [item.color, item.material, item.fit, item.style, item.name]
+                  .filter((detail) => detail && !['personal', 'not specified'].includes(detail.toLowerCase()))
+                  .join(' ')
+                const alternatives = [...shoppingAlternatives(query)].sort((left, right) =>
+                  Number(right.priceTier === budget) - Number(left.priceTier === budget))
+                return <article className="shopping-card" key={item.id}><div><WardrobePhoto item={item} decorative /><span>Wardrobe photo reference</span></div><p className="eyebrow">{item.category}</p><h2>{item.name}</h2><p>{item.color} · {item.material} · {item.fit}</p><div className="shopping-links">{alternatives.map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noreferrer">{retailer} · {priceTier} <ExternalLink size={14} /></a>)}<small>Search results · Confirm product details with the retailer</small></div></article>
               })}</div>
-                : <div className="shopping-empty"><h2>No unowned wardrobe items yet</h2><p>Start from an inspiration image or description to find precise matches and shopping alternatives.</p><button className="primary-button" onClick={() => navigate('recreate')}>Match an inspiration <ChevronRight size={16} /></button></div>}
+                : <div className="shopping-empty"><h2>No unowned wardrobe items yet</h2><p>Mark pieces you want in your wardrobe, or match an inspiration to find specific gaps.</p><div className="shopping-empty-actions"><button className="primary-button" onClick={() => navigate('wardrobe')}>Update ownership <ChevronRight size={16} /></button><button className="primary-button" onClick={() => navigate('recreate')}>Match an inspiration <ChevronRight size={16} /></button></div></div>}
             </div>
           )
         }

@@ -309,3 +309,11 @@ export function retailerSearchUrl(retailer: 'Amazon' | 'Nordstrom' | 'Zara' | 'M
   if (retailer === 'Old Navy') return `https://oldnavy.gap.com/browse/search.do?searchText=${search}`
   return `https://www.nordstrom.com/sr?keyword=${search}`
 }
+
+export function shoppingAlternatives(query: string) {
+  return [
+    { retailer: 'Target', priceTier: 'Affordable', url: retailerSearchUrl('Target', query) },
+    { retailer: 'Old Navy', priceTier: 'Mid-range', url: retailerSearchUrl('Old Navy', query) },
+    { retailer: 'Nordstrom', priceTier: 'Premium', url: retailerSearchUrl('Nordstrom', query) },
+  ] as const
+}

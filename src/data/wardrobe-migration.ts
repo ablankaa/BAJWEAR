@@ -27,14 +27,15 @@ function closestInCategory(previous: WardrobeItem, wardrobe: WardrobeItem[]) {
 export function migrateWardrobe(stored: WardrobeItem[] | null, currentWardrobe: WardrobeItem[]): WardrobeItem[] {
   if (!Array.isArray(stored)) return currentWardrobe
 
-  const preserved = new Map<string, { favorite: boolean; lastWorn?: string }>()
+  const preserved = new Map<string, { favorite: boolean; lastWorn?: string; owned?: boolean }>()
   for (const previous of stored) {
-    if (!previous || (!previous.favorite && !previous.lastWorn)) continue
-    const candidate = currentWardrobe.find((item) => item.id === previous.id && item.name === previous.name)
-      ?? closestInCategory(previous, currentWardrobe)
+    if (!previous || (!previous.favorite && !previous.lastWorn && typeof previous.owned !== 'boolean')) continue
+    const exact = currentWardrobe.find((item) => item.id === previous.id && item.name === previous.name)
+    const candidate = exact ?? closestInCategory(previous, currentWardrobe)
     if (!candidate) continue
     const metadata = preserved.get(candidate.id) ?? { favorite: false }
     metadata.favorite ||= Boolean(previous.favorite)
+    if (exact && typeof previous.owned === 'boolean') metadata.owned = previous.owned
     if (previous.lastWorn && (!metadata.lastWorn || previous.lastWorn > metadata.lastWorn)) {
       metadata.lastWorn = previous.lastWorn
     }
@@ -45,7 +46,12 @@ export function migrateWardrobe(stored: WardrobeItem[] | null, currentWardrobe: 
   const updatedSamples = currentWardrobe.map((item) => {
     const metadata = preserved.get(item.id)
     return metadata
-      ? { ...item, favorite: item.favorite || metadata.favorite, lastWorn: metadata.lastWorn ?? item.lastWorn }
+      ? {
+        ...item,
+        favorite: item.favorite || metadata.favorite,
+        lastWorn: metadata.lastWorn ?? item.lastWorn,
+        owned: metadata.owned ?? item.owned,
+      }
       : item
   })
 
