@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "validate:wardrobe": "node scripts/validate-wardrobe.mjs",
+    "test:styling": "node --experimental-strip-types --test tests/styling.test.ts",
+    "build": "npm run validate:wardrobe && tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },

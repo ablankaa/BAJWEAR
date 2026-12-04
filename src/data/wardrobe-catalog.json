@@ -1,0 +1,110 @@
+{
+  "Tops": [
+    ["Powder blue button-front blouse", "Powder blue", "Cotton poplin", "relaxed button-front blouse", "Quiet Luxury", "powder-blue-womens-blouse"],
+    ["Black lace blouse", "Black", "Lace textile", "fitted short-sleeve lace blouse", "Evening Glamour", "black-lace-blouse"],
+    ["Navy embroidered satin camisole", "Navy", "Satin-finish fabric", "sleeveless embroidered camisole", "Evening Glamour", "satin-sleeveless-blouse"],
+    ["Ivory lace-layered tee", "Ivory", "Cotton jersey and lace", "short-sleeve layered tee", "Feminine", "white-lace-layered-tee"],
+    ["White rose-embroidered blouse", "White", "Woven fabric", "long-sleeve button-front blouse with embroidered roses", "Romantic", "embroidered-womens-top"],
+    ["Powder blue ruffle blouse", "Powder blue", "Woven fabric", "long-sleeve blouse with gathered shoulder ruffle", "Feminine", "blue-blouse-ruffle-detail"],
+    ["Black relaxed-fit T-shirt", "Black", "Cotton jersey", "relaxed short-sleeve crew-neck tee", "Streetwear", "a-person-in-a-plain-black-t-shirt-on-white-background"],
+    ["White contrast-edge T-shirt", "White with red and navy trim", "Cotton jersey", "short-sleeve tee with contrast neckline and cuffs", "Y2K", "white-t-shirt-with-colored-edges"],
+    ["Red pocket T-shirt", "Red", "Cotton jersey", "short-sleeve crew-neck tee with chest pocket", "Casual", "womens-red-t-shirt"],
+    ["Black-and-white striped top", "Black and white", "Cotton jersey", "short-sleeve horizontal stripe top", "Scandinavian", "black-and-white-striped-top"],
+    ["Green short-sleeve shirt", "Green", "Woven fabric", "short-sleeve relaxed shirt", "Casual", "torso-of-a-person-in-a-green-shirt-against-blue-background"],
+    ["Olive sleeveless woven shirt", "Olive green", "Woven fabric", "sleeveless relaxed V-neck shirt", "Casual", "mens-fashion-loose-cotton-shirt"]
+  ],
+  "Bottoms": [
+    ["Blue relaxed-fit jeans", "Mid blue", "Denim", "high-rise straight-leg jeans", "Casual", "person-holding-their-hands-in-jean-pockets"],
+    ["Black strappy skirt", "Black", "Woven fabric", "high-waist skirt with strap detailing", "Modern", "woman-poses-in-strappy-skirt"],
+    ["Navy yoga leggings", "Navy", "Stretch jersey", "high-rise full-length leggings", "Athleisure", "woman-wearing-dark-blue-yoga-pants"],
+    ["Red pencil skirt", "Red", "Woven fabric", "fitted knee-length skirt", "Feminine", "woman-in-white-shirt-and-red-skirt-against-cloth-backdrop"],
+    ["Blush pink midi skirt", "Blush pink", "Woven fabric", "flowing midi skirt", "Romantic", "woman-wearing-cream-top-and-pink-skirt"],
+    ["Light-wash denim shorts", "Light blue", "Denim", "high-rise cut-off shorts", "Casual", "person-in-a-white-shirt-and-jean-shorts"],
+    ["Khaki relaxed trousers", "Khaki", "Cotton twill", "relaxed straight-leg trousers", "Old Money", "a-model-in-khaki-trousers-and-a-striped-t-shirt"],
+    ["Relaxed blue jeans", "Mid blue", "Denim", "relaxed straight-leg jeans", "Streetwear", "casual-urban-mens-fashion-jeans"],
+    ["Stonewash jeans", "Stonewash blue", "Denim", "straight-leg faded jeans", "Y2K", "mens-fashion-stonewash-jeans-and-boots"],
+    ["Black relaxed jeans", "Black", "Denim", "relaxed straight-leg jeans", "Streetwear", "torso-of-person-in-black-jeans-and-a-grey-soft-sweater"],
+    ["Vintage denim jeans", "Blue", "Denim", "classic straight-leg jeans", "Casual", "urban-vintage-denimn-on-hangers"]
+  ],
+  "Dresses": [
+    ["Red one-shoulder cocktail dress", "Red", "Crepe-look fabric", "one-shoulder fitted cocktail dress", "Evening Glamour", "cocktail-dress-off-shoulder"],
+    ["Black sequin open-back dress", "Black", "Sequined textile", "fine-strap open-back mini dress", "Evening Glamour", "black-cocktail-dress-back"],
+    ["Red ruffled dress", "Red", "Woven fabric", "ruffled short-sleeve dress", "Feminine", "ruffled-red-dress"],
+    ["Green summer dress", "Green", "Lightweight woven fabric", "relaxed summer dress", "Holiday and Resort Wear", "green-summer-dress"],
+    ["Black sleeveless little dress", "Black", "Ponte-look fabric", "minimal sleeveless fitted dress", "Parisian Chic", "little-black-dress"],
+    ["Ivory embroidered wedding gown", "Ivory", "Embroidered tulle", "strapless full-skirt gown", "Occasion", "bride-in-elegant-gown"],
+    ["Floral summer maxi dress", "Multicolor floral", "Lightweight woven fabric", "flowing sleeveless maxi dress", "Romantic", "woman-in-a-floral-dress-standing-in-amongst-sunflowers"]
+  ],
+  "Knitwear": [
+    ["Grey wool-look sweater", "Grey", "Chunky knit", "relaxed crew-neck sweater", "Quiet Luxury", "model-wearing-a-wooly-sweater-leans-against-a-railing"],
+    ["Cream textured knit sweater", "Cream", "Textured knit", "close-knit crew-neck sweater", "Scandinavian Minimalism", "close-up-showing-detail-of-cream-sweater"],
+    ["Grey relaxed sweater", "Grey", "Soft knit", "relaxed long-sleeve pullover", "Casual", "woman-in-grey-sweater-smiles-and-leans-against-a-railing"],
+    ["Grey and olive color-block sweater", "Grey and olive", "Color-block knit", "relaxed crew-neck sweater", "Streetwear", "woman-wearing-grey-and-green-sweater"],
+    ["White oversized sweater", "White", "Soft knit", "relaxed long-sleeve pullover", "Clean Girl", "woman-in-white-sweater-looks-into-camera-lens"],
+    ["Black pullover hoodie", "Black", "Cotton fleece", "relaxed pullover hoodie", "Streetwear", "fall-mens-casual-hoodie-fashion"],
+    ["Hoodie and sweatpants set", "Charcoal grey", "Cotton fleece", "matching pullover hoodie and joggers", "Streetwear", "matching-hoodie-and-sweatpants"]
+  ],
+  "Outerwear": [
+    ["Black belted trench coat", "Black", "Gabardine-look fabric", "long double-breasted trench coat", "Classic", "woman-in-black-trench-in-winter-woods"],
+    ["Textured long coat", "Multicolor", "Textured woven fabric", "long open-front coat", "Slow Fashion", "slow-fashion-coat"],
+    ["Red tailored blazer", "Red", "Suiting fabric", "single-breasted fitted blazer", "Business Chic", "a-model-in-red-suit-jacket-removing-sunglasses"],
+    ["Black leather-look jacket", "Black", "Leather-look finish", "cropped zip-front moto jacket", "Streetwear", "model-wearing-leather-jacket-and-tan-pants"],
+    ["Blue denim jacket", "Blue", "Denim", "relaxed trucker jacket", "Casual", "woman-in-jean-jacket"],
+    ["Orange zip-up jacket", "Orange", "Lightweight woven fabric", "zip-front casual jacket", "Streetwear", "woman-in-orange-zip-up-jacket"],
+    ["Pink casual jacket", "Pink", "Woven fabric", "relaxed zip-front jacket", "Y2K", "person-in-a-pink-jacket-stands-on-sand-covered-building"],
+    ["White casual jacket", "White", "Woven fabric", "relaxed single-breasted jacket", "Clean Girl", "young-woman-posing-in-white-jacket"],
+    ["Brown leather jacket", "Brown", "Leather", "relaxed zip-front leather jacket", "Streetwear", "dark-haired-man-in-brown-leather-jacket"]
+  ],
+  "Shoes": [
+    ["White low-profile women's shoes", "White", "Leather-look upper", "low-profile lace-up shoes", "Casual", "a-pair-of-white-womens-shoes"],
+    ["Black suede ankle boots", "Black", "Suede-look upper", "rounded-toe ankle boots", "Casual", "suede-boots-fashion"],
+    ["Cognac lace-up boots", "Cognac", "Leather-look upper", "lace-up ankle boots with stacked heel", "Casual", "brown-boots-on-the-curb"],
+    ["Ivory pointed heels", "Ivory", "Suede-look upper", "pointed pumps with slim heel", "Evening Glamour", "heels-and-flowers"],
+    ["White beach flip-flops", "White", "Rubber", "flat thong sandals", "Holiday and Resort Wear", "sandals-in-sand"],
+    ["Grey running sneakers", "Grey", "Mesh and rubber", "cushioned running shoes", "Athleisure", "close-up-of-some-running-shoes"],
+    ["Black-and-white retro sneakers", "Black and white", "Leather and rubber", "low-top lace-up sneakers with contrast panels", "Streetwear", "fashionable-black-and-white-sneakers"],
+    ["White patterned sneakers", "White", "Textile and rubber", "low-top lace-up sneakers with patterned upper", "Casual", "white-patterned-sneakers-on-wooden-wall"],
+    ["Beige fashion trainers", "Beige", "Textile and rubber", "low-top lace-up trainers", "Scandinavian", "beige-fashion-trainers"],
+    ["Black dance sneakers", "Black", "Mesh and rubber", "low-top athletic sneakers", "Sporty", "mens-dance-sneakers"],
+    ["Black leather loafers", "Black", "Leather", "low-profile slip-on loafers", "Old Money", "loafers-leaning-along-white-wall"],
+    ["White-and-blue retro high-tops", "White and blue", "Leather and rubber", "padded high-top lace-up sneakers", "Y2K", "sneakers-in-front-of-red-wall"],
+    ["Black leather dress shoes", "Black", "Leather", "lace-up cap-toe dress shoes", "Elegant", "mens-dress-shoes"]
+  ],
+  "Bags": [
+    ["Brown leather shoulder bag", "Brown", "Textured leather-look finish", "soft top-handle shoulder bag", "Quiet Luxury", "leather-handbag-on-bed"],
+    ["Blue structured handbag", "Blue", "Smooth leather-look finish", "structured top-handle bag", "Modern", "modern-blue-handbag"],
+    ["Red crossbody bag with gold hardware", "Red", "Textured leather-look finish", "small flap crossbody with chain strap", "Feminine", "red-handbag-with-gold-detail"],
+    ["Blush pink saddle bag", "Blush pink", "Smooth leather-look finish", "rounded flap crossbody bag", "Feminine", "pale-pink-sachel"],
+    ["Black convertible tote", "Black", "Textured leather-look finish", "structured tote with detachable straps", "Work", "black-tote-with-strap-options"],
+    ["Black fashion backpack", "Black", "Textured fabric", "compact zip-top backpack", "Casual", "black-fashion-backpack"],
+    ["Wooden mini bag with beaded handle", "Natural wood", "Wood and beads", "structured mini top-handle bag", "Y2K", "a-wooden-bag-with-a-beaded-handle"],
+    ["Brown leather duffle bag", "Brown", "Leather", "soft-sided zip-top duffle bag", "Travel", "leather-duffle-bag-handle"],
+    ["Black leather messenger bag", "Black", "Leather", "structured flap messenger bag", "Casual", "leather-messenger-bag-handle"],
+    ["Brown shoulder purse", "Brown", "Leather-look finish", "compact shoulder bag", "Casual", "brown-purse-worn-over-the-shoulder"],
+    ["Black shoulder bag", "Black", "Leather-look finish", "compact shoulder bag", "Streetwear", "black-bag-over-the-shoulder"],
+    ["Pink crossbody purse", "Pink", "Leather-look finish", "small flap crossbody bag", "Y2K", "over-the-shoulder-pink-purse"]
+  ],
+  "Jewelry": [
+    ["Gold layered chain necklace", "Gold", "Gold-tone metal", "layered fine-link necklace", "Quiet Luxury", "womens-gold-necklace"],
+    ["Gold moon charm bracelet", "Gold", "Gold-tone metal", "fine chain bracelet with crescent charm", "Feminine", "womens-hand-charm-bracelet"],
+    ["Black cord pendant choker", "Black and gold", "Cord and gold-tone metal", "slim choker with small pendant", "Modern", "choker-necklace-product-photo"],
+    ["Mixed-metal knot earrings", "Gold and silver", "Gold-tone and silver-tone metal", "paired sculptural knot studs", "Minimalist", "blue-and-pink-background-with-earrings-in-a-line"],
+    ["Gold arrow cuff bracelet", "Gold", "Gold-tone metal", "open wire cuff with arrow ends", "Modern", "gold-arrow-bracelet"],
+    ["Pearl stud earrings", "Pearl and cream", "Pearl and metal", "paired pearl stud earrings", "Old Money", "pearl-earrings-on-table"],
+    ["Gold-tone chain necklace", "Gold", "Gold-tone metal", "chunky chain-link necklace", "Streetwear", "gold-chain-necklace-on-corner"],
+    ["Silver-tone pendant necklace", "Silver", "Silver-tone metal", "long chain necklace with round pendant", "Elegant", "modern-jewelry-hanging-on-blue-with-reflection"],
+    ["Leather wrap choker", "Black", "Leather", "wide wrap-style choker necklace", "Streetwear", "elegant-leather-choker"],
+    ["Gold-tone wristwatch", "Gold and brown", "Gold-tone metal and leather", "round-face wristwatch with brown leather strap", "Elegant", "photo-of-a-person-wearing-a-gold-watch"]
+  ],
+  "Accessories": [
+    ["Black bold-frame sunglasses", "Black", "Acetate-look frame", "oversized square sunglasses", "Parisian Chic", "bold-black-sunglasses-lay-in-a-open-book"],
+    ["Tortoiseshell sunglasses", "Tortoiseshell", "Acetate-look frame", "rounded sunglasses", "Classic", "summer-sunglasses"],
+    ["Peach and grey silk scarf", "Peach and grey", "Silk-look fabric", "square printed scarf", "Feminine", "peach-and-grey-scarf-product"],
+    ["Black leather belt with silver buckle", "Black", "Leather-look finish", "slim belt with rounded buckle", "Classic", "mens-fashion-close-up-of-shirt-and-belt"],
+    ["Tan felt fedora hat", "Tan", "Felt-look fabric", "wide-brim fedora", "Classic", "tan-colored-hat-on-monochrome-background"],
+    ["Black newsboy cap", "Black", "Textured wool-look fabric", "rounded newsboy cap with short brim", "Scandinavian", "woman-in-newsboy-cap-in-woods"],
+    ["White cotton baseball cap", "White", "Cotton twill", "six-panel baseball cap", "Streetwear", "casually-dressed-man-at-the-beach"],
+    ["Sunglasses with dark lenses", "Black and grey", "Metal and tinted lenses", "rounded dark-lens sunglasses", "Casual", "pair-of-sunglasses-held-in-front-of-grey-background"],
+    ["Pizza enamel lapel pin", "Multicolor", "Enamel and metal", "small novelty lapel pin", "Streetwear", "man-wearning-pizza-enamel-pin"]
+  ]
+}

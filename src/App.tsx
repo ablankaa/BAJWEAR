@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import type { Dispatch, FormEvent, SetStateAction } from 'react'
+import type { Dispatch, DragEvent, FormEvent, SetStateAction } from 'react'
 import {
   CalendarDays, ChevronRight, CloudSun, Heart, Home, Layers3, Plus,
   Search, ShoppingBag, Sparkles, Upload, UserRound, WandSparkles,
   X, Check, Shirt, ArrowLeft, Trash2,
   Camera, ExternalLink, Droplets, Wind, Umbrella,
 } from 'lucide-react'
-import { wardrobe as sampleWardrobe } from './data/wardrobe'
+import { migrateSavedOutfits, migrateWardrobe, wardrobe as sampleWardrobe } from './data/wardrobe'
+import { dominantColors, matchInspiration, pickItems, recommendOutfits, retailerSearchUrl } from './data/styling'
+import type { WeatherCondition } from './data/styling'
 import type { Outfit, WardrobeItem } from './types'
 import './App.css'
 
@@ -34,14 +36,22 @@ function readStorage<T>(key: string, fallback: T): T {
   }
 }
 
-function imageFallback(category = 'Wardrobe') {
-  return `https://placehold.co/600x800/F7F3EC/3E2C24?text=${encodeURIComponent(category)}`
+function WardrobePhoto({ item, decorative = false }: { item: WardrobeItem; decorative?: boolean }) {
+  const [unavailable, setUnavailable] = useState(!item.image)
+  if (unavailable) {
+    return <span className="photo-unavailable" role="img" aria-label={`${item.name}: photo unavailable`}>Photo unavailable</span>
+  }
+  return <img src={item.image} alt={decorative ? '' : item.name} onError={() => setUnavailable(true)} />
 }
 
 function App() {
   const [page, setPage] = useState<Page>('home')
-  const [wardrobe, setWardrobe] = useState<WardrobeItem[]>(() => readStorage('baj-wardrobe', sampleWardrobe))
-  const [saved, setSaved] = useState<Outfit[]>(() => readStorage('baj-saved', []))
+  const [wardrobe, setWardrobe] = useState<WardrobeItem[]>(() => migrateWardrobe(readStorage<WardrobeItem[] | null>('baj-wardrobe', null), sampleWardrobe))
+  const [saved, setSaved] = useState<Outfit[]>(() => migrateSavedOutfits(
+    readStorage<Outfit[]>('baj-saved', []),
+    wardrobe,
+    readStorage<WardrobeItem[] | null>('baj-wardrobe', null),
+  ))
   const [planner, setPlanner] = useState<Record<string, string>>(() => readStorage('baj-planner', {}))
   const [toast, setToast] = useState('')
 
@@ -83,10 +93,10 @@ function App() {
         {page === 'create' && <CreatePage wardrobe={wardrobe} saved={saved} setSaved={setSaved} showToast={showToast} setPlanner={setPlanner} />}
         {page === 'recreate' && <RecreatePage wardrobe={wardrobe} saved={saved} setSaved={setSaved} showToast={showToast} />}
         {page === 'discover' && <DiscoverPage wardrobe={wardrobe} saved={saved} setSaved={setSaved} showToast={showToast} />}
-        {page === 'saved' && <SavedPage saved={saved} setSaved={setSaved} setPlanner={setPlanner} showToast={showToast} />}
+        {page === 'saved' && <SavedPage wardrobe={wardrobe} saved={saved} setSaved={setSaved} setPlanner={setPlanner} showToast={showToast} />}
         {page === 'planner' && <PlannerPage saved={saved} planner={planner} setPlanner={setPlanner} />}
         {page === 'profile' && <ProfilePage />}
-        {page === 'shopping' && <ShoppingPage />}
+        {page === 'shopping' && <ShoppingPage wardrobe={wardrobe} />}
       </main>
 
       <nav className="mobile-nav">
@@ -131,7 +141,7 @@ function HomePage({ wardrobe, saved, navigate }: { wardrobe: WardrobeItem[]; sav
   return (
     <div className="page home-page">
       <header className="topbar">
-        <div><p className="eyebrow">Your personal AI stylist</p><h1>Good morning.</h1><p className="subheading">What are we wearing today?</p></div>
+        <div><p className="eyebrow">Your personal wardrobe stylist</p><h1>Good morning.</h1><p className="subheading">What are we wearing today?</p></div>
         <div className={`weather-card ${weatherState}`}>
           <div className="weather-main"><CloudSun size={34} strokeWidth={1.4} /><div><b>{weather.temp}°</b><span>{weather.city}</span></div></div>
           <div className="weather-details">
@@ -150,7 +160,7 @@ function HomePage({ wardrobe, saved, navigate }: { wardrobe: WardrobeItem[]; sav
         {[
           ['create', 'Create My Outfit', 'Wear more of what you already own.', WandSparkles],
           ['recreate', 'Recreate This Look', 'From Pinterest or TikTok to your wardrobe.', Layers3],
-          ['wardrobe', 'My Wardrobe', 'Rediscover 150 thoughtfully selected pieces.', Shirt],
+          ['wardrobe', 'My Wardrobe', 'Explore 90 photo-backed pieces across every category.', Shirt],
           ['shopping', 'Complete the Look', 'Find only what your outfit is missing.', ShoppingBag],
         ].map(([id, title, copy, Icon]) => (
           <button key={title as string} className="action-card" onClick={() => navigate(id as Page)}>
@@ -162,7 +172,7 @@ function HomePage({ wardrobe, saved, navigate }: { wardrobe: WardrobeItem[]; sav
       <section className="content-section">
         <div className="section-heading"><div><p className="eyebrow">CURATED FOR YOU</p><h2>Today's recommended outfit</h2></div><button className="text-button" onClick={() => setOutfitIndex((outfitIndex + 1) % outfits.length)}>View another <ChevronRight size={15} /></button></div>
         <div className="recommendation-board">
-          <div className="board-images">{outfitNames.slice(0, 4).map((item) => <div key={item.id}><img src={item.image} alt={item.name} onError={(event) => { event.currentTarget.src = imageFallback(item.category) }} /><span>{item.category}</span></div>)}</div>
+          <div className="board-images">{outfitNames.slice(0, 4).map((item) => <div key={item.id}><WardrobePhoto item={item} /><span>{item.category}</span></div>)}</div>
           <div className="board-copy"><p className="eyebrow">MONDAY · 16°C</p><h2>{outfitIndex === 0 ? 'Effortless City Dressing' : 'Modern Business Ease'}</h2><p>{outfitIndex === 0 ? 'A relaxed denim foundation, softened with an immaculate white tee and warm winter layers.' : 'Tailored geometry and a dark neutral palette create a polished, understated meeting look.'}</p><button onClick={() => navigate('create')}>Explore this outfit</button></div>
         </div>
       </section>
@@ -184,10 +194,10 @@ function WardrobeCard({ item, compact = false, onFavorite }: { item: WardrobeIte
   return (
     <article className={compact ? 'wardrobe-card compact' : 'wardrobe-card'}>
       <div className="wardrobe-image">
-        <img src={item.image} alt={item.name} onError={(event) => { event.currentTarget.src = imageFallback(item.category) }} />
+        <WardrobePhoto item={item} />
         {onFavorite && <button className={item.favorite ? 'heart favorite' : 'heart'} onClick={onFavorite} aria-label="Favorite item"><Heart size={17} fill={item.favorite ? 'currentColor' : 'none'} /></button>}
       </div>
-      <div className="wardrobe-info"><p>{item.brand}</p><h3>{item.name}</h3>{!compact && <div><span>{item.color}</span><span>{item.category}</span></div>}</div>
+      <div className="wardrobe-info"><p>{item.brand || 'Photographic sample'}</p><h3>{item.name}</h3>{!compact && <div><span>{item.color}</span><span>{item.category}</span></div>}</div>
     </article>
   )
 }
@@ -217,7 +227,7 @@ function WardrobePage({ wardrobe, setWardrobe, showToast }: { wardrobe: Wardrobe
       id: `custom-${Date.now()}`, name, brand: String(data.get('brand')) || 'My collection',
       category: itemCategory, subcategory: name, color: String(data.get('color')) || 'Neutral',
       material: 'Not specified', fit: 'Classic', style: 'Personal', occasions: ['Casual'],
-      seasons: ['All season'], minTemp: 10, maxTemp: 30, image: imageFallback(itemCategory),
+      seasons: ['All season'], minTemp: 10, maxTemp: 30, image: '',
       owned: true, favorite: false,
     }
     setWardrobe((items) => [item, ...items])
@@ -227,7 +237,7 @@ function WardrobePage({ wardrobe, setWardrobe, showToast }: { wardrobe: Wardrobe
 
   return (
     <div className="page">
-      <header className="page-header"><div><p className="eyebrow">YOUR COLLECTION</p><h1>My Wardrobe</h1><p>{wardrobe.length} pieces · Entirely yours</p></div><button className="primary-button" onClick={() => setAddOpen(true)}><Plus size={17} /> Add to Wardrobe</button></header>
+      <header className="page-header"><div><p className="eyebrow">YOUR COLLECTION</p><h1>My Wardrobe</h1><p>{wardrobe.length} pieces · Photographic samples across every category</p><p className="catalog-note">90 unbranded sample pieces photographed by Shopify Burst; no brand or retailer affiliation is implied.</p></div><button className="primary-button" onClick={() => setAddOpen(true)}><Plus size={17} /> Add to Wardrobe</button></header>
       <div className="wardrobe-toolbar">
         <label className="search-box"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search brand, piece or color" /></label>
         <div className="category-pills">{categories.map((name) => <button key={name} className={category === name ? 'active' : ''} onClick={() => setCategory(name)}>{name}</button>)}</div>
@@ -244,49 +254,37 @@ function WardrobePage({ wardrobe, setWardrobe, showToast }: { wardrobe: Wardrobe
   )
 }
 
-function pickItems(wardrobe: WardrobeItem[], occasion: string, _style: string, temp: number, seed = 0) {
-  const categoryOf = (category: string) => wardrobe.filter((item) => item.category === category)
-  const tops = categoryOf('Tops')
-  const bottoms = categoryOf('Bottoms')
-  const dresses = categoryOf('Dresses')
-  const shoes = categoryOf('Shoes')
-  const bags = categoryOf('Bags')
-  const jewelry = categoryOf('Jewelry')
-  const outerwear = categoryOf('Outerwear')
-  const at = (list: WardrobeItem[], offset = 0) => list[(seed + offset) % Math.max(list.length, 1)]
-  const useDress = occasion === 'Wedding' || occasion === 'Dinner' || occasion === 'Formal event' || occasion === 'Romantic date'
-  const selected = [
-    useDress ? at(dresses, 2) : at(tops),
-    useDress ? undefined : at(bottoms, 3),
-    temp < 18 ? at(outerwear, seed) : undefined,
-    at(shoes, 5),
-    at(bags, 1),
-    at(jewelry, 0),
-  ].filter((item): item is WardrobeItem => Boolean(item))
-  return selected
-}
-
 function CreatePage({ wardrobe, saved: _saved, setSaved, showToast, setPlanner }: { wardrobe: WardrobeItem[]; saved: Outfit[]; setSaved: Dispatch<SetStateAction<Outfit[]>>; showToast: (message: string) => void; setPlanner: Dispatch<SetStateAction<Record<string, string>>> }) {
   const [occasion, setOccasion] = useState('University')
   const [style, setStyle] = useState('Quiet luxury')
   const [temp, setTemp] = useState(18)
+  const [weather, setWeather] = useState<WeatherCondition>('Clear')
   const [request, setRequest] = useState('')
   const [generated, setGenerated] = useState<Outfit[]>([])
   const [loading, setLoading] = useState(false)
   const occasions = ['University','Work','Business meeting','Casual day','Shopping','Coffee date','Dinner','Romantic date','Party','Wedding','Formal event','Airport','Holiday','Beach','City sightseeing','Weekend']
-  const styles = ['Casual','Smart casual','Elegant','Minimalist','Old money','Quiet luxury','Scandinavian','Streetwear','Clean girl','Business chic','Feminine','Classic','Trendy','Sporty','Evening glamour','Parisian chic','Surprise me']
+  const styles = ['Streetwear','Old Money','Clean Girl','Y2K','Scandinavian','Casual','Elegant','Luxury','Smart casual','Minimalist','Quiet luxury','Business chic','Feminine','Classic','Trendy','Sporty','Evening glamour','Parisian chic','Surprise me']
 
   const generate = () => {
     setLoading(true)
     window.setTimeout(() => {
-      const titles = ['Effortless Everyday Elegance','Modern French Ease','Polished Personal Edit']
-      const options = titles.map((title, index) => {
-        const items = pickItems(wardrobe, occasion, style, temp, index * 3)
+      const styleTitles: Record<string, string[]> = {
+        Streetwear: ['City Streetwear Edit', 'Relaxed Urban Layers', 'Off-Duty Street Style'],
+        'Old Money': ['Modern Heritage Dressing', 'Quietly Polished Classics', 'The Refined Weekend Edit'],
+        'Clean Girl': ['Fresh Minimal Layers', 'The Clean Essentials Edit', 'Softly Polished Simplicity'],
+        Y2K: ['A Playful Y2K Remix', 'Nineties Revival Edit', 'Y2K After Hours'],
+        Scandinavian: ['Scandi Everyday Ease', 'The Nordic Neutral Edit', 'Minimal Layers, Maximum Ease'],
+        Casual: ['Easy Everyday Dressing', 'The Relaxed Daily Edit', 'Comfort, Considered'],
+        Elegant: ['A Modern Elegant Edit', 'Refined Occasion Dressing', 'Polished Evening Ease'],
+        Luxury: ['The Elevated Wardrobe Edit', 'Considered Luxury Layers', 'An Elevated Everyday Look'],
+      }
+      const titles = styleTitles[style] ?? ['Effortless Everyday Elegance','Modern Personal Edit','Polished Wardrobe Edit']
+      const options = recommendOutfits(wardrobe, occasion, style, temp, weather, request).map((items, index) => {
         return {
-          id: `outfit-${Date.now()}-${index}`, title, occasion, style,
+          id: `outfit-${Date.now()}-${index}`, title: titles[index] ?? `Personal Style Edit ${index + 1}`, occasion, style,
           itemIds: items.map((item) => item.id),
-          explanation: `${items.map((item) => item.name).join(', ')} create a ${style.toLowerCase()} foundation for ${occasion.toLowerCase()}, balanced for comfort and presence.`,
-          weather: temp < 10 ? 'Warm layering and closed shoes suit the cooler temperature.' : temp > 25 ? 'Light layers and breathable pieces suit the warm weather.' : 'A comfortable mid-season edit with adaptable light layering.',
+          explanation: `${items.map((item) => item.name).join(', ')} create a ${style.toLowerCase()} outfit for ${occasion.toLowerCase()}${request.trim() ? `, guided by your note: “${request.trim()}”` : ''}.`,
+          weather: `${weather === 'Clear' ? 'Dry conditions' : `${weather} conditions`} at ${temp}°C: ${weather === 'Snowy' || temp < 5 ? 'prioritize warm layers and boots.' : weather === 'Rainy' ? 'favor outer layers and practical shoes.' : weather === 'Windy' ? 'add a protective outer layer.' : temp > 25 ? 'favor light, breathable pieces.' : temp < 12 ? 'use adaptable warm layers.' : 'a comfortable mid-season combination.'}`,
           createdAt: new Date().toISOString(),
         }
       })
@@ -302,20 +300,21 @@ function CreatePage({ wardrobe, saved: _saved, setSaved, showToast, setPlanner }
 
   return (
     <div className="page create-page">
-      <header className="page-header"><div><p className="eyebrow">AI STYLING</p><h1>Let's create your perfect outfit.</h1></div><span className="mode-badge"><Sparkles size={15} /> Rule-based styling mode</span></header>
+      <header className="page-header"><div><p className="eyebrow">PERSONAL STYLING</p><h1>Let's create your perfect outfit.</h1></div><span className="mode-badge"><Sparkles size={15} /> Rule-based styling mode</span></header>
       <div className="styling-layout">
         <aside className="styling-form">
           <label>Where are you going?<select value={occasion} onChange={(event) => setOccasion(event.target.value)}>{occasions.map((name) => <option key={name}>{name}</option>)}</select></label>
           <label>Preferred style<select value={style} onChange={(event) => setStyle(event.target.value)}>{styles.map((name) => <option key={name}>{name}</option>)}</select></label>
           <label>Temperature <b>{temp}°C</b><input type="range" min="-5" max="35" value={temp} onChange={(event) => setTemp(Number(event.target.value))} /></label>
+          <label>Weather conditions<select value={weather} onChange={(event) => setWeather(event.target.value as WeatherCondition)}>{(['Clear', 'Rainy', 'Windy', 'Snowy'] as const).map((condition) => <option key={condition}>{condition}</option>)}</select></label>
           <label>Tell us more<textarea value={request} onChange={(event) => setRequest(event.target.value)} placeholder="I want something elegant but comfortable…" /></label>
           <button className="primary-button wide" onClick={generate} disabled={loading}>{loading ? 'Curating your edit…' : 'Generate 3 outfits'}<WandSparkles size={17} /></button>
         </aside>
         <section className="generated-results">
-          {!generated.length && <div className="generate-empty"><div className="empty-collage">{wardrobe.slice(0, 4).map((item) => <img key={item.id} src={item.image} alt="" />)}</div><h2>Your outfit, reimagined</h2><p>Choose an occasion and style. Your edit will be built entirely from your current wardrobe.</p></div>}
+          {!generated.length && <div className="generate-empty"><div className="empty-collage">{wardrobe.slice(0, 4).map((item) => <WardrobePhoto key={item.id} item={item} decorative />)}</div><h2>Your outfit, reimagined</h2><p>Choose an occasion and style. Your edit will be built entirely from your current wardrobe.</p></div>}
           {loading && <div className="loading-board"><span /><span /><span /></div>}
           {generated.map((outfit) => <article className="outfit-result" key={outfit.id}>
-            <div className="result-images">{outfit.itemIds.map((id) => wardrobe.find((item) => item.id === id)).filter((item): item is WardrobeItem => Boolean(item)).map((item) => <div key={item.id}><img src={item.image} alt={item.name} onError={(event) => { event.currentTarget.src = imageFallback(item.category) }} /><span>OWNED</span></div>)}</div>
+            <div className="result-images">{outfit.itemIds.map((id) => wardrobe.find((item) => item.id === id)).filter((item): item is WardrobeItem => Boolean(item)).map((item) => <div key={item.id}><WardrobePhoto item={item} /><span>OWNED</span></div>)}</div>
             <div className="result-copy"><p className="eyebrow">{outfit.occasion.toUpperCase()} · {outfit.style.toUpperCase()}</p><h2>{outfit.title}</h2><p>{outfit.explanation}</p><div className="weather-note"><CloudSun size={17} /><span>{outfit.weather}</span></div><div className="result-actions"><button onClick={() => save(outfit)}><Heart size={16} /> Save outfit</button><button onClick={() => setPlanner((plan) => ({ ...plan, Monday: outfit.id }))}><CalendarDays size={16} /> Add to planner</button></div></div>
           </article>)}
         </section>
@@ -325,52 +324,150 @@ function CreatePage({ wardrobe, saved: _saved, setSaved, showToast, setPlanner }
 }
 
 function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardrobe: WardrobeItem[]; saved: Outfit[]; setSaved: Dispatch<SetStateAction<Outfit[]>>; showToast: (message: string) => void }) {
-          const [preview, setPreview] = useState('')
-          const [mode, setMode] = useState('Pinterest')
-          const [description, setDescription] = useState('')
-          const [recreated, setRecreated] = useState(false)
-          const owned = wardrobe.filter((item) => ['Tops','Bottoms','Shoes','Bags','Jewelry','Outerwear'].includes(item.category)).slice(0, 5)
+  const [preview, setPreview] = useState('')
+  const [mode, setMode] = useState('Pinterest')
+  const [description, setDescription] = useState('')
+  const [palette, setPalette] = useState<string[]>([])
+  const [imageAnalyzing, setImageAnalyzing] = useState(false)
+  const [imageStyle, setImageStyle] = useState('Quiet luxury')
+  const [occasion, setOccasion] = useState('Casual day')
+  const [temperature, setTemperature] = useState(18)
+  const [weather, setWeather] = useState<WeatherCondition>('Clear')
+  const [recreated, setRecreated] = useState(false)
+  const [recommendations, setRecommendations] = useState<Outfit[]>([])
+  const { matches, hasTargets } = matchInspiration(description, wardrobe, palette, imageStyle)
+  const owned = matches.flatMap((match) => match.closeMatch && match.best ? [match.best] : [])
+  const missing = matches.filter((match) => !match.closeMatch)
+  const styleOptions = ['Streetwear', 'Old Money', 'Clean Girl', 'Y2K', 'Scandinavian', 'Casual', 'Elegant', 'Luxury', 'Smart casual', 'Minimalist', 'Quiet luxury', 'Business chic', 'Feminine', 'Classic', 'Sporty', 'Evening glamour', 'Parisian chic']
+  const occasionOptions = ['Casual day', 'University', 'Work', 'Business meeting', 'Shopping', 'Coffee date', 'Dinner', 'Romantic date', 'Party', 'Wedding', 'Formal event', 'Airport', 'Holiday', 'Beach', 'City sightseeing', 'Weekend']
 
-          const upload = (file?: File) => {
-            if (!file) return
-            if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
-              showToast('Use a JPG, PNG or WebP image under 8 MB')
-              return
-            }
-            setPreview(URL.createObjectURL(file))
-          }
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview)
+  }, [preview])
 
-          const recreate = () => setRecreated(true)
+  const analyzePalette = async (file: File) => {
+    const bitmap = await createImageBitmap(file)
+    const canvas = document.createElement('canvas')
+    canvas.width = 48
+    canvas.height = 48
+    const context = canvas.getContext('2d', { willReadFrequently: true })
+    if (!context) {
+      bitmap.close()
+      throw new Error('This browser could not read image pixels.')
+    }
+    try {
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+      const { data } = context.getImageData(8, 4, 32, 40)
+      const samples: Array<[number, number, number]> = []
+      for (let index = 0; index < data.length; index += 4) {
+        if (data[index + 3] >= 128) samples.push([data[index], data[index + 1], data[index + 2]])
+      }
+      return dominantColors(samples)
+    } finally {
+      bitmap.close()
+    }
+  }
 
-          return (
-            <div className="page recreate-page">
-              <header className="page-header centered"><div><p className="eyebrow">PINTEREST & TIKTOK</p><h1>Recreate this look.</h1><p>From your favorite inspiration to your own wardrobe.</p></div></header>
-              <div className="recreate-layout">
-                <section className="inspiration-upload">
-                  <div className="source-toggle"><button className={mode === 'Pinterest' ? 'active' : ''} onClick={() => setMode('Pinterest')}>Pinterest</button><button className={mode === 'TikTok' ? 'active' : ''} onClick={() => setMode('TikTok')}>TikTok</button></div>
-                  <label className={preview ? 'dropzone has-preview' : 'dropzone'}>
-                    {preview ? <img src={preview} alt="Uploaded inspiration" /> : <><Upload size={28} strokeWidth={1.4} /><h3>Upload an inspiration screenshot</h3><p>Drag and drop or choose a file</p><span>JPG, PNG or WebP · 8 MB max</span></>}
-                    <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => upload(event.target.files?.[0])} />
-                  </label>
-                  <label className="link-input">{mode === 'Pinterest' ? 'Pinterest' : 'TikTok'} link<input placeholder="Paste a public link" /></label>
-                  <label className="link-input">Or describe the look<textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Beige blazer, white trousers, brown loafers…" /></label>
-                  <button className="primary-button wide" onClick={recreate}>Create my recreation <WandSparkles size={17} /></button>
-                </section>
-                {recreated ? <section className="comparison">
-                  <div className="comparison-grid">
-                    <article><p className="eyebrow">YOUR INSPIRATION</p>{preview ? <img className="original-preview" src={preview} alt="Original inspiration" /> : <div className="inspiration-placeholder"><Layers3 size={32} /><span>Assisted matching</span></div>}<b>{mode} inspiration</b></article>
-                    <article><p className="eyebrow">YOUR BAJ WEAR RECREATION</p><div className="comparison-board">{owned.map((item) => <img key={item.id} src={item.image} alt={item.name} />)}</div></article>
-                  </div>
-                  <div className="match-sections"><div><h3>What you already own</h3>{owned.slice(0, 3).map((item) => <p key={item.id}><Check size={14} /> {item.brand} · {item.name}</p>)}</div><div><h3>Your best alternatives</h3>{owned.slice(3, 5).map((item) => <p key={item.id}><ArrowLeft size={14} /> {item.name}</p>)}</div><div><h3>Complete the look</h3><p><ShoppingBag size={14} /> Beige blazer — missing</p><p><ShoppingBag size={14} /> Brown loafers — missing</p></div></div>
-                  <button className="primary-button" onClick={() => {
-                    const outfit: Outfit = { id: `recreation-${Date.now()}`, title: 'Inspiration Recreation', occasion: 'Personal style', style: 'Assisted match', itemIds: owned.map((item) => item.id), explanation: 'A wardrobe-led recreation based on the silhouettes and tones described in your inspiration.', weather: 'Adaptable to the current weather.', createdAt: new Date().toISOString() }
-                    setSaved((items) => [outfit, ...items]); showToast('Recreated outfit saved')
-                  }}><Heart size={16} /> Save recreated outfit</button>
-                </section> : <aside className="recreate-guide"><p className="eyebrow">HOW IT WORKS</p><h2>Inspired is one thing.<br />Personal is everything.</h2><ol><li><span>01</span><div><b>Upload or describe</b><p>Add a screenshot or explain the outfit you love.</p></div></li><li><span>02</span><div><b>We find close matches</b><p>The assisted match searches your entire wardrobe.</p></div></li><li><span>03</span><div><b>Make it yours</b><p>Replace, refine and save a recreation that feels like you.</p></div></li></ol></aside>}
-              </div>
-            </div>
-          )
-        }
+  const upload = async (file?: File) => {
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 8 * 1024 * 1024) {
+      showToast('Use a JPG, PNG or WebP image under 8 MB')
+      return
+    }
+    const nextPreview = URL.createObjectURL(file)
+    setPreview(nextPreview)
+    setPalette([])
+    setRecreated(false)
+    setImageAnalyzing(true)
+    try {
+      const colors = await analyzePalette(file)
+      setPalette(colors)
+      showToast(colors.length ? `Image palette detected: ${colors.join(', ')}` : 'No clear palette found; describe the colors you see.')
+    } catch (error) {
+      showToast(error instanceof Error ? `Image color analysis failed: ${error.message}` : 'Image color analysis failed; describe the colors you see.')
+    } finally {
+      setImageAnalyzing(false)
+    }
+  }
+
+  const handleDrop = (event: DragEvent<HTMLLabelElement>) => {
+    event.preventDefault()
+    void upload(event.dataTransfer.files[0])
+  }
+
+  const recreate = () => {
+    const generatedAt = new Date().toISOString()
+    const options = recommendOutfits(wardrobe, occasion, imageStyle, temperature, weather, description, palette)
+      .map((items, index): Outfit => ({
+        id: `inspiration-${Date.now()}-${index}`,
+        title: ['Inspired Palette Edit', 'A Fresh Take on the Look', 'The Personal Remix'][index],
+        occasion,
+        style: imageStyle,
+        itemIds: items.map((item) => item.id),
+        explanation: `${items.map((item) => item.name).join(', ')} styled for ${occasion.toLowerCase()}${palette.length ? ` in the ${palette.join(' and ')} palette` : ''}${description.trim() ? `, guided by “${description.trim()}”` : ''}.`,
+        weather: `${weather} conditions at ${temperature}°C.`,
+        createdAt: generatedAt,
+      }))
+    setRecommendations(options)
+    setRecreated(true)
+  }
+
+  const saveRecommendations = () => {
+    setSaved((items) => [...recommendations, ...items.filter((item) => !recommendations.some((recommendation) => recommendation.id === item.id))])
+    showToast('Three inspired outfits saved')
+  }
+
+  return (
+    <div className="page recreate-page">
+      <header className="page-header centered"><div><p className="eyebrow">PINTEREST & TIKTOK</p><h1>Recreate this look.</h1><p>From your favorite inspiration to your own wardrobe.</p></div></header>
+      <div className="recreate-layout">
+        <section className="inspiration-upload">
+          <div className="source-toggle"><button className={mode === 'Pinterest' ? 'active' : ''} onClick={() => setMode('Pinterest')}>Pinterest</button><button className={mode === 'TikTok' ? 'active' : ''} onClick={() => setMode('TikTok')}>TikTok</button></div>
+          <label className={preview ? 'dropzone has-preview' : 'dropzone'} onDragOver={(event) => event.preventDefault()} onDrop={handleDrop}>
+            {preview ? <img src={preview} alt="Uploaded inspiration" /> : <><Upload size={28} strokeWidth={1.4} /><h3>Upload an inspiration screenshot</h3><p>Drag and drop or choose a file</p><span>JPG, PNG or WebP · 8 MB max</span></>}
+            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = '' }} />
+          </label>
+          {palette.length > 0 && <div className="inspiration-palette"><b>Colors sampled from your image</b><div>{palette.map((color) => <span key={color}>{color}</span>)}</div></div>}
+          <label className="link-input">{mode === 'Pinterest' ? 'Pinterest' : 'TikTok'} link<input placeholder="Paste a public link" /></label>
+          <label className="link-input">Describe the garments you see<textarea value={description} onChange={(event) => { setDescription(event.target.value); setRecreated(false) }} placeholder="Beige blazer, white trousers, brown loafers…" /></label>
+          <div className="inspiration-controls">
+            <label>Aesthetic<select value={imageStyle} onChange={(event) => { setImageStyle(event.target.value); setRecreated(false) }}>{styleOptions.map((style) => <option key={style}>{style}</option>)}</select></label>
+            <label>Occasion<select value={occasion} onChange={(event) => { setOccasion(event.target.value); setRecreated(false) }}>{occasionOptions.map((name) => <option key={name}>{name}</option>)}</select></label>
+            <label>Temperature <b>{temperature}°C</b><input type="range" min="-5" max="35" value={temperature} onChange={(event) => { setTemperature(Number(event.target.value)); setRecreated(false) }} /></label>
+            <label>Weather<select value={weather} onChange={(event) => { setWeather(event.target.value as WeatherCondition); setRecreated(false) }}>{(['Clear', 'Rainy', 'Windy', 'Snowy'] as const).map((condition) => <option key={condition}>{condition}</option>)}</select></label>
+          </div>
+          <p className="assistive-disclaimer">The image is analyzed on your device for dominant colors only. Garment and aesthetic matching uses your description and selections; the image is not uploaded to a service.</p>
+          <button className="primary-button wide" onClick={recreate} disabled={imageAnalyzing}>{imageAnalyzing ? 'Reading image colors…' : 'Create 3 inspired outfits'} <WandSparkles size={17} /></button>
+        </section>
+        {recreated ? <section className="comparison">
+          <div className="comparison-grid">
+            <article><p className="eyebrow">YOUR INSPIRATION</p>{preview ? <img className="original-preview" src={preview} alt="Original inspiration" /> : <div className="inspiration-placeholder"><Layers3 size={32} /><span>Assisted matching</span></div>}<b>{mode} inspiration</b>{palette.length > 0 && <div className="inspiration-palette compact"><div>{palette.map((color) => <span key={color}>{color}</span>)}</div></div>}</article>
+            <article className="inspiration-outfits"><p className="eyebrow">THREE WARDROBE RECOMMENDATIONS</p>{recommendations.map((outfit) => {
+              const pieces = outfit.itemIds.map((id) => wardrobe.find((item) => item.id === id)).filter((item): item is WardrobeItem => Boolean(item))
+              return <div className="inspiration-outfit" key={outfit.id}><h3>{outfit.title}</h3><div>{pieces.map((item) => <figure key={item.id}><WardrobePhoto item={item} decorative /><figcaption>{item.name}</figcaption></figure>)}</div><p>{outfit.explanation}</p></div>
+            })}</article>
+          </div>
+          <div className="match-sections">
+            <div><h3>Closest pieces you own</h3>{matches.filter((match) => match.closeMatch && match.best).map((match) => <p key={match.category}><Check size={14} /> {match.best?.name}</p>)}{!owned.length && <p>No exact garment match identified. Add garment details for closer matching.</p>}</div>
+            <div><h3>Your best alternatives</h3>{matches.flatMap((match) => (match.closeMatch ? match.alternatives.slice(0, 1) : match.alternatives.slice(0, 2)).map((item) => <p key={`${match.category}-${item.id}`}><ArrowLeft size={14} /> {item.name}</p>))}{!matches.some((match) => match.alternatives.length) && <p>Describe a garment or accessory to find wardrobe alternatives.</p>}</div>
+            <div><h3>Missing from your wardrobe</h3>{missing.length ? missing.map((match) => {
+              const reference = match.alternatives[0]
+              const query = match.query.length > 2 ? match.query : match.category
+              return <article className="missing-recommendation" key={`${match.category}-${query}`}>
+                <div className="missing-reference">{reference && <WardrobePhoto item={reference} decorative />}<span>Style reference only</span></div>
+                <b>{query}</b>
+                <small>Retailer search links only; check live listings, price and availability with the retailer.</small>
+                <a href={retailerSearchUrl('Amazon', query)} target="_blank" rel="noreferrer">Search Amazon · Affordable <ExternalLink size={13} /></a>
+                <a href={retailerSearchUrl('Nordstrom', query)} target="_blank" rel="noreferrer">Search Nordstrom · Premium <ExternalLink size={13} /></a>
+              </article>
+            }) : <p>{hasTargets ? 'Your wardrobe has a close match for each described category.' : 'Add a garment description to check exact wardrobe matches.'}</p>}</div>
+          </div>
+          <button className="primary-button" onClick={saveRecommendations}><Heart size={16} /> Save all 3 outfits</button>
+        </section> : <aside className="recreate-guide"><p className="eyebrow">HOW IT WORKS</p><h2>Inspired is one thing.<br />Personal is everything.</h2><ol><li><span>01</span><div><b>Upload or describe</b><p>Add a screenshot or explain the outfit you love.</p></div></li><li><span>02</span><div><b>Match the colors and pieces</b><p>Image colors are sampled locally; your garment notes and style guide the wardrobe matches.</p></div></li><li><span>03</span><div><b>Make it yours</b><p>Compare three distinct edits, then save them to your collection.</p></div></li></ol></aside>}
+      </div>
+    </div>
+  )
+}
 
         const discoveries = [
           ['Quiet Luxury','The art of considered restraint','photo-1496747611176-843222e1e57c'],
@@ -396,14 +493,17 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
           )
         }
 
-        function SavedPage({ saved, setSaved, setPlanner, showToast }: { saved: Outfit[]; setSaved: Dispatch<SetStateAction<Outfit[]>>; setPlanner: Dispatch<SetStateAction<Record<string, string>>>; showToast: (message: string) => void }) {
+        function SavedPage({ wardrobe, saved, setSaved, setPlanner, showToast }: { wardrobe: WardrobeItem[]; saved: Outfit[]; setSaved: Dispatch<SetStateAction<Outfit[]>>; setPlanner: Dispatch<SetStateAction<Record<string, string>>>; showToast: (message: string) => void }) {
           const [filter, setFilter] = useState('All')
           const filtered = saved.filter((outfit) => filter === 'All' || outfit.occasion === filter)
           return (
             <div className="page">
               <header className="page-header"><div><p className="eyebrow">YOUR COLLECTION</p><h1>Saved Outfits</h1><p>{saved.length} looks in your wardrobe archive</p></div></header>
               <div className="saved-filter"><button className={filter === 'All' ? 'active' : ''} onClick={() => setFilter('All')}>All looks</button>{['University','Work','Evening','Holiday','Everyday','Editorial discovery'].map((name) => <button key={name} className={filter === name ? 'active' : ''} onClick={() => setFilter(name)}>{name}</button>)}</div>
-              {filtered.length ? <div className="saved-grid">{filtered.map((outfit) => <article className="saved-card" key={outfit.id}><div className="saved-card-icon"><Layers3 size={34} /><span>{outfit.itemIds.length} pieces</span></div><div><p className="eyebrow">{outfit.occasion}</p><h2>{outfit.title}</h2><p>{outfit.style}</p><div className="saved-card-actions"><button onClick={() => setPlanner((plan) => ({ ...plan, Friday: outfit.id }))}><CalendarDays size={15} /> Plan</button><button onClick={() => { setSaved((items) => items.filter((item) => item.id !== outfit.id)); showToast('Outfit deleted') }}><Trash2 size={15} /> Delete</button></div></div></article>)}</div> : <EmptyState title="No saved outfits yet" copy="Create or recreate a look, then save it to your collection." />}
+              {filtered.length ? <div className="saved-grid">{filtered.map((outfit) => {
+                const pieces = outfit.itemIds.map((id) => wardrobe.find((item) => item.id === id)).filter((item): item is WardrobeItem => Boolean(item))
+                return <article className="saved-card" key={outfit.id}><div className="saved-card-photos">{pieces.slice(0, 4).map((item) => <WardrobePhoto key={item.id} item={item} decorative />)}<span>{pieces.length} pieces</span></div><div><p className="eyebrow">{outfit.occasion}</p><h2>{outfit.title}</h2><p>{outfit.style}</p><div className="saved-card-actions"><button onClick={() => setPlanner((plan) => ({ ...plan, Friday: outfit.id }))}><CalendarDays size={15} /> Plan</button><button onClick={() => { setSaved((items) => items.filter((item) => item.id !== outfit.id)); showToast('Outfit deleted') }}><Trash2 size={15} /> Delete</button></div></div></article>
+              })}</div> : <EmptyState title="No saved outfits yet" copy="Create or recreate a look, then save it to your collection." />}
             </div>
           )
         }
@@ -440,7 +540,7 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
               <div className="profile-layout"><aside><div className="profile-avatar">{profile.firstName ? profile.firstName[0].toUpperCase() : 'B'}</div><h2>{profile.firstName || 'BAJ Wear Member'}</h2><p>{profile.city || 'City not set'}</p></aside><form onSubmit={(event) => event.preventDefault()} className="profile-form">
                 <div className="form-grid">{field('firstName','First name')}{field('city','Preferred city')}</div>
                 {field('favoriteColors','Favorite colors')}{field('avoidColors','Colors to avoid')}{field('brands','Favorite brands')}
-                <div className="form-grid"><label>Favorite aesthetic<select value={profile.aesthetics} onChange={(event) => setProfile({ ...profile, aesthetics: event.target.value })}><option>Quiet luxury</option><option>Parisian chic</option><option>Minimalist</option><option>Clean girl</option><option>Classic</option></select></label><label>Preferred fit<select value={profile.fit} onChange={(event) => setProfile({ ...profile, fit: event.target.value })}><option>Relaxed</option><option>Classic</option><option>Oversized</option><option>Tailored</option></select></label></div>
+                <div className="form-grid"><label>Favorite aesthetic<select value={profile.aesthetics} onChange={(event) => setProfile({ ...profile, aesthetics: event.target.value })}>{['Streetwear','Old Money','Clean Girl','Y2K','Scandinavian','Casual','Elegant','Luxury','Quiet luxury','Parisian chic','Minimalist','Classic'].map((style) => <option key={style}>{style}</option>)}</select></label><label>Preferred fit<select value={profile.fit} onChange={(event) => setProfile({ ...profile, fit: event.target.value })}><option>Relaxed</option><option>Classic</option><option>Oversized</option><option>Tailored</option></select></label></div>
                 <label>Budget preference<select value={profile.budget} onChange={(event) => setProfile({ ...profile, budget: event.target.value })}><option>Affordable</option><option>Mid-range</option><option>Premium</option><option>Luxury</option></select></label>
                 <button type="button" className="primary-button" onClick={() => localStorage.setItem('baj-profile', JSON.stringify(profile))}>Save preferences <Check size={16} /></button>
               </form></div>
@@ -448,18 +548,26 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
           )
         }
 
-        function ShoppingPage() {
+        function ShoppingPage({ wardrobe }: { wardrobe: WardrobeItem[] }) {
           const [budget, setBudget] = useState('Mid-range')
+          const retailers: Record<string, 'Amazon' | 'Zara' | 'Nordstrom' | 'Mytheresa'> = {
+            Affordable: 'Amazon', 'Mid-range': 'Zara', Premium: 'Nordstrom', Luxury: 'Mytheresa',
+          }
           const suggestions = [
-            { category: 'Shoes', name: 'Brown leather loafers', brand: 'Retailer search', image: 'photo-1549298916-b41d501d3772', reason: 'A warm neutral shoe would complete the tailored brown edit.' },
-            { category: 'Outerwear', name: 'Beige oversized blazer', brand: 'Retailer search', image: 'photo-1594633312681-425c7b97ccd1', reason: 'Adds polished layering and mirrors the light-neutral inspiration palette.' },
-            { category: 'Bags', name: 'Chocolate brown shoulder bag', brand: 'Retailer search', image: 'photo-1584917865442-de89df76afd3', reason: 'Creates a cohesive finish without introducing a new color family.' },
+            { category: 'Shoes', name: 'Black leather loafers', reason: 'A polished shoe for tailored and everyday outfits.' },
+            { category: 'Outerwear', name: 'White casual jacket', reason: 'A light layer for clean, relaxed everyday outfits.' },
+            { category: 'Bags', name: 'Brown leather shoulder bag', reason: 'A versatile finish for neutral and streetwear looks.' },
           ]
           return (
             <div className="page">
-              <header className="page-header"><div><p className="eyebrow">ONLY WHAT'S MISSING</p><h1>Complete the Look</h1><p>Relevant pieces, never unnecessary additions.</p></div><label className="budget-select">Budget<select value={budget} onChange={(event) => setBudget(event.target.value)}><option>Affordable</option><option>Mid-range</option><option>Premium</option><option>Luxury</option></select></label></header>
-              <div className="shopping-owned"><Check size={16} /><span><b>Owned alternatives checked first.</b> Your wardrobe is prioritized before any shopping suggestion.</span></div>
-              <div className="shopping-grid">{suggestions.map((item) => <article className="shopping-card" key={item.name}><div><img src={`https://images.unsplash.com/${item.image}?auto=format&fit=crop&w=800&q=85`} alt={item.name} /><span>{budget}</span></div><p className="eyebrow">{item.category}</p><h2>{item.name}</h2><p>{item.reason}</p><div className="shopping-links"><button onClick={() => window.open(`https://www.google.com/search?q=${encodeURIComponent(item.name)}+${encodeURIComponent(budget)}`)}>Search retailers <ExternalLink size={14} /></button><small>Retailer search · Price unverified</small></div></article>)}</div>
+              <header className="page-header"><div><p className="eyebrow">ONLY WHAT'S MISSING</p><h1>Complete the Look</h1><p>Search verified retailer sites for the pieces you need.</p></div><label className="budget-select">Budget<select value={budget} onChange={(event) => setBudget(event.target.value)}><option>Affordable</option><option>Mid-range</option><option>Premium</option><option>Luxury</option></select></label></header>
+              <div className="shopping-owned"><Check size={16} /><span><b>Start with your wardrobe.</b> Use the recreation screen to identify owned matches before searching for a gap.</span></div>
+              <p className="shopping-disclaimer">Photos are local wardrobe references, not retailer product listings. BAJ WEAR does not have live product feeds, so brands, stock and prices are not asserted; confirm the current price on the retailer page.</p>
+              <div className="shopping-grid">{suggestions.map((item) => {
+                const reference = wardrobe.find((piece) => piece.category === item.category && piece.name === item.name)
+                const retailer = retailers[budget]
+                return <article className="shopping-card" key={item.name}><div>{reference && <WardrobePhoto item={reference} decorative />}<span>Wardrobe photo reference</span></div><p className="eyebrow">{item.category}</p><h2>{item.name}</h2><p>{item.reason}</p><div className="shopping-links"><a href={retailerSearchUrl(retailer, item.name)} target="_blank" rel="noreferrer">Shop This Item · {retailer} <ExternalLink size={14} /></a><small>Retailer search · Current price shown by retailer</small></div></article>
+              })}</div>
             </div>
           )
         }

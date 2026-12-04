@@ -2,18 +2,19 @@
 
 A premium fashion wardrobe and outfit-styling application. BAJ WEAR helps users rediscover their clothing, recreate social inspiration, save coordinated outfits and plan a weekly wardrobe.
 
-**Slogan:** Your wardrobe. Your style. Powered by AI.
+**Slogan:** Your wardrobe. Your style. Thoughtfully styled.
 
 ## Main features
 
-- 150-item illustrative digital wardrobe with categories, search and favorites
+- 90-item photographic wardrobe with categories, search and favorites
 - Add and manage wardrobe pieces
-- Rule-based outfit generation across occasions, styles and temperatures
-- Pinterest and TikTok screenshot-assisted recreation flow
+- Three distinct, non-repeating outfit recommendations tuned for occasion, aesthetic, temperature and weather
+- Style profiles for Streetwear, Old Money, Clean Girl, Y2K, Scandinavian, Casual, Elegant and Luxury, with optional text preferences
+- Pinterest and TikTok recreation flow with on-device image-palette sampling and garment/style-assisted matching
 - Editorial discovery collections
 - Saved outfits and weekly planner
 - Personal style profile
-- Complete-the-look retailer search
+- Clickable retailer search links for garments missing from an inspiration look
 - Open-Meteo location weather with an explicit fallback state
 - Local persistence for wardrobe, outfits, planner and preferences
 
@@ -62,11 +63,13 @@ Recommendation behavior is grounded in the local wardrobe records and the stylin
 - The application stores only non-secret local demo data in browser storage.
 - Uploaded screenshots are limited to 8 MB and checked for supported image MIME types.
 - Uploaded content is treated as untrusted and no hidden instructions are executed.
-- Sample brands and images are illustrative, not verified product listings or endorsements.
+- The starter wardrobe contains 90 unbranded sample pieces with local Shopify Burst stock photographs. The sample descriptions are editorial labels, not verified product listings or brand endorsements. Photo source slugs are recorded in `src/data/wardrobe-catalog.json`; Shopify describes its stock photos as free for commercial use at [shopify.com/stock-photos](https://www.shopify.com/stock-photos).
 - Public GitHub Pages hosting cannot securely keep API secrets. Use a backend for paid AI or private integrations.
 
 ## Implemented and simulated features
 
-Implemented: complete responsive UI, 150-item data set, wardrobe CRUD controls, local persistence, outfit generation, assisted recreation, discovery, saved outfits, planner, profile, weather loading and shopping search links.
+Implemented: responsive UI, 90 unique local sample photographs, wardrobe controls, local persistence, three outfit recommendations with distinct owned garments, occasion/style/temperature/weather matching, description-assisted recreation, local palette sampling for inspiration uploads, discovery, saved outfits, planner, profile, weather loading and retailer search links. Uploads are analyzed on-device for dominant colors; garment recognition and aesthetic inference are not automatic, so add a garment description and choose the matching aesthetic. The image is not sent to a service.
 
-Simulated/assisted: automatic image analysis and generative AI text analysis are not active; recreation uses an explicit assisted matching flow. Live retailer inventory, prices and direct product links are not fabricated.
+Retail links are searches rather than exact product pages. The static demo has no live product feed, so it does not claim that a product, price or stock status is verified; retailer search pages are linked and current details must be confirmed there. Sample wardrobe photographs are not retailer listings.
+
+Simulated/assisted: generative AI text analysis, automatic garment recognition and live retailer inventory are not active. The inspiration flow combines locally sampled image colors with the user's garment description and aesthetic selection; no image or API credentials leave the browser.
