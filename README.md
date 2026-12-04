@@ -6,7 +6,7 @@ A premium fashion wardrobe and outfit-styling application. BAJ WEAR helps users 
 
 ## Main features
 
-- 90-item photographic wardrobe with categories, search and favorites
+- 104-item photographic wardrobe with categories, search and favorites
 - Add and manage wardrobe pieces
 - Three distinct, non-repeating outfit recommendations tuned for occasion, aesthetic, temperature and weather
 - Style profiles for Streetwear, Old Money, Clean Girl, Y2K, Scandinavian, Casual, Elegant and Luxury, with optional text preferences
@@ -63,13 +63,13 @@ Recommendation behavior is grounded in the local wardrobe records and the stylin
 - The application stores only non-secret local demo data in browser storage.
 - Uploaded screenshots are limited to 8 MB and checked for supported image MIME types.
 - Uploaded content is treated as untrusted and no hidden instructions are executed.
-- The starter wardrobe contains 90 unbranded sample pieces with local Shopify Burst stock photographs. The sample descriptions are editorial labels, not verified product listings or brand endorsements. Photo source slugs are recorded in `src/data/wardrobe-catalog.json`; Shopify describes its stock photos as free for commercial use at [shopify.com/stock-photos](https://www.shopify.com/stock-photos).
+- The starter wardrobe contains 104 unbranded sample pieces with local Shopify Burst and Unsplash photographs. The sample descriptions are editorial labels, not verified product listings or brand endorsements. Photo source slugs are recorded in `src/data/wardrobe-catalog.json`; Shopify describes its stock photos as free for commercial use at [shopify.com/stock-photos](https://www.shopify.com/stock-photos), and Unsplash's license is available at [unsplash.com/license](https://unsplash.com/license).
 - Public GitHub Pages hosting cannot securely keep API secrets. Use a backend for paid AI or private integrations.
 
 ## Implemented and simulated features
 
-Implemented: responsive UI, 90 unique local sample photographs, wardrobe controls, local persistence, three outfit recommendations with distinct owned garments, occasion/style/temperature/weather matching, description-assisted recreation, local palette sampling for inspiration uploads, discovery, saved outfits, planner, profile, weather loading and retailer search links. Uploads are analyzed on-device for dominant colors; garment recognition and aesthetic inference are not automatic, so add a garment description and choose the matching aesthetic. The image is not sent to a service.
+Implemented: responsive UI, 104 unique local sample photographs, wardrobe controls, local persistence, three outfit recommendations with distinct owned garments, occasion/style/temperature/weather matching, description-assisted recreation, local palette sampling for inspiration uploads, discovery, saved outfits, planner, profile, weather loading and retailer search links. Uploads are analyzed on-device for dominant colors; garment recognition and aesthetic inference are not automatic, so add a garment description and choose the matching aesthetic. The image is not sent to a service.
 
-Retail links are searches rather than exact product pages. The static demo has no live product feed, so it does not claim that a product, price or stock status is verified; retailer search pages are linked and current details must be confirmed there. Sample wardrobe photographs are not retailer listings.
+Retail links are specific searches rather than exact product pages. Inspiration-matched missing items link to Target, Old Navy and Nordstrom search results with the described garment details; the static demo has no live product feed, so product photos, prices and stock status must be confirmed on each retailer site. Sample wardrobe photographs are not retailer listings.
 
 Simulated/assisted: generative AI text analysis, automatic garment recognition and live retailer inventory are not active. The inspiration flow combines locally sampled image colors with the user's garment description and aesthetic selection; no image or API credentials leave the browser.

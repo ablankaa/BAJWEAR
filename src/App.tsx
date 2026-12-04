@@ -96,7 +96,7 @@ function App() {
         {page === 'saved' && <SavedPage wardrobe={wardrobe} saved={saved} setSaved={setSaved} setPlanner={setPlanner} showToast={showToast} />}
         {page === 'planner' && <PlannerPage saved={saved} planner={planner} setPlanner={setPlanner} />}
         {page === 'profile' && <ProfilePage />}
-        {page === 'shopping' && <ShoppingPage wardrobe={wardrobe} />}
+        {page === 'shopping' && <ShoppingPage wardrobe={wardrobe} navigate={navigate} />}
       </main>
 
       <nav className="mobile-nav">
@@ -160,7 +160,7 @@ function HomePage({ wardrobe, saved, navigate }: { wardrobe: WardrobeItem[]; sav
         {[
           ['create', 'Create My Outfit', 'Wear more of what you already own.', WandSparkles],
           ['recreate', 'Recreate This Look', 'From Pinterest or TikTok to your wardrobe.', Layers3],
-          ['wardrobe', 'My Wardrobe', 'Explore 90 photo-backed pieces across every category.', Shirt],
+          ['wardrobe', 'My Wardrobe', 'Explore 104 photo-backed pieces across every category.', Shirt],
           ['shopping', 'Complete the Look', 'Find only what your outfit is missing.', ShoppingBag],
         ].map(([id, title, copy, Icon]) => (
           <button key={title as string} className="action-card" onClick={() => navigate(id as Page)}>
@@ -451,14 +451,14 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
             <div><h3>Closest pieces you own</h3>{matches.filter((match) => match.closeMatch && match.best).map((match) => <p key={match.category}><Check size={14} /> {match.best?.name}</p>)}{!owned.length && <p>No exact garment match identified. Add garment details for closer matching.</p>}</div>
             <div><h3>Your best alternatives</h3>{matches.flatMap((match) => (match.closeMatch ? match.alternatives.slice(0, 1) : match.alternatives.slice(0, 2)).map((item) => <p key={`${match.category}-${item.id}`}><ArrowLeft size={14} /> {item.name}</p>))}{!matches.some((match) => match.alternatives.length) && <p>Describe a garment or accessory to find wardrobe alternatives.</p>}</div>
             <div><h3>Missing from your wardrobe</h3>{missing.length ? missing.map((match) => {
-              const reference = match.alternatives[0]
               const query = match.query.length > 2 ? match.query : match.category
               return <article className="missing-recommendation" key={`${match.category}-${query}`}>
-                <div className="missing-reference">{reference && <WardrobePhoto item={reference} decorative />}<span>Style reference only</span></div>
+                <div className="missing-reference">{preview ? <img src={preview} alt={`Inspiration reference for ${query}`} /> : <div className="inspiration-reference-placeholder"><Layers3 size={22} />Describe your inspiration to see matches</div>}<span>Inspiration reference</span></div>
                 <b>{query}</b>
-                <small>Retailer search links only; check live listings, price and availability with the retailer.</small>
-                <a href={retailerSearchUrl('Amazon', query)} target="_blank" rel="noreferrer">Search Amazon · Affordable <ExternalLink size={13} /></a>
-                <a href={retailerSearchUrl('Nordstrom', query)} target="_blank" rel="noreferrer">Search Nordstrom · Premium <ExternalLink size={13} /></a>
+                <small>Specific retailer searches retain the color, cut, material and style you described. Check listings, price and availability with each retailer.</small>
+                <a href={retailerSearchUrl('Target', query)} target="_blank" rel="noreferrer">Target · Affordable <ExternalLink size={13} /></a>
+                <a href={retailerSearchUrl('Old Navy', query)} target="_blank" rel="noreferrer">Old Navy · Mid-range <ExternalLink size={13} /></a>
+                <a href={retailerSearchUrl('Nordstrom', query)} target="_blank" rel="noreferrer">Nordstrom · Premium <ExternalLink size={13} /></a>
               </article>
             }) : <p>{hasTargets ? 'Your wardrobe has a close match for each described category.' : 'Add a garment description to check exact wardrobe matches.'}</p>}</div>
           </div>
@@ -548,26 +548,26 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
           )
         }
 
-        function ShoppingPage({ wardrobe }: { wardrobe: WardrobeItem[] }) {
+        function ShoppingPage({ wardrobe, navigate }: { wardrobe: WardrobeItem[]; navigate: (page: Page) => void }) {
           const [budget, setBudget] = useState('Mid-range')
-          const retailers: Record<string, 'Amazon' | 'Zara' | 'Nordstrom' | 'Mytheresa'> = {
-            Affordable: 'Amazon', 'Mid-range': 'Zara', Premium: 'Nordstrom', Luxury: 'Mytheresa',
-          }
-          const suggestions = [
-            { category: 'Shoes', name: 'Black leather loafers', reason: 'A polished shoe for tailored and everyday outfits.' },
-            { category: 'Outerwear', name: 'White casual jacket', reason: 'A light layer for clean, relaxed everyday outfits.' },
-            { category: 'Bags', name: 'Brown leather shoulder bag', reason: 'A versatile finish for neutral and streetwear looks.' },
+          const missing = wardrobe.filter((item) => !item.owned)
+          const priceTiers = [
+            { retailer: 'Target' as const, label: 'Affordable' },
+            { retailer: 'Old Navy' as const, label: 'Mid-range' },
+            { retailer: 'Nordstrom' as const, label: 'Premium' },
           ]
+          const orderedPriceTiers = [...priceTiers].sort((left, right) =>
+            Number(right.label === budget) - Number(left.label === budget))
           return (
             <div className="page">
-              <header className="page-header"><div><p className="eyebrow">ONLY WHAT'S MISSING</p><h1>Complete the Look</h1><p>Search verified retailer sites for the pieces you need.</p></div><label className="budget-select">Budget<select value={budget} onChange={(event) => setBudget(event.target.value)}><option>Affordable</option><option>Mid-range</option><option>Premium</option><option>Luxury</option></select></label></header>
-              <div className="shopping-owned"><Check size={16} /><span><b>Start with your wardrobe.</b> Use the recreation screen to identify owned matches before searching for a gap.</span></div>
-              <p className="shopping-disclaimer">Photos are local wardrobe references, not retailer product listings. BAJ WEAR does not have live product feeds, so brands, stock and prices are not asserted; confirm the current price on the retailer page.</p>
-              <div className="shopping-grid">{suggestions.map((item) => {
-                const reference = wardrobe.find((piece) => piece.category === item.category && piece.name === item.name)
-                const retailer = retailers[budget]
-                return <article className="shopping-card" key={item.name}><div>{reference && <WardrobePhoto item={reference} decorative />}<span>Wardrobe photo reference</span></div><p className="eyebrow">{item.category}</p><h2>{item.name}</h2><p>{item.reason}</p><div className="shopping-links"><a href={retailerSearchUrl(retailer, item.name)} target="_blank" rel="noreferrer">Shop This Item · {retailer} <ExternalLink size={14} /></a><small>Retailer search · Current price shown by retailer</small></div></article>
+              <header className="page-header"><div><p className="eyebrow">ONLY WHAT'S MISSING</p><h1>Complete the Look</h1><p>Search specific retailer results for items not in your wardrobe.</p></div><label className="budget-select">Preferred price<select value={budget} onChange={(event) => setBudget(event.target.value)}><option>Affordable</option><option>Mid-range</option><option>Premium</option></select></label></header>
+              <div className="shopping-owned"><Check size={16} /><span><b>Recommendations follow your inspiration.</b> Describe an item on the recreation screen to see three color- and style-specific retailer searches.</span></div>
+              <p className="shopping-disclaimer">Links open retailer search results, not verified product pages. BAJ WEAR does not have live product feeds, so product photos, stock and prices are provided by the retailer and should be confirmed there.</p>
+              {missing.length ? <div className="shopping-grid">{missing.map((item) => {
+                const query = `${item.color} ${item.material} ${item.fit} ${item.name}`.trim()
+                return <article className="shopping-card" key={item.id}><div><WardrobePhoto item={item} decorative /><span>Wardrobe photo reference</span></div><p className="eyebrow">{item.category}</p><h2>{item.name}</h2><p>{item.color} · {item.material} · {item.fit}</p><div className="shopping-links">{orderedPriceTiers.map(({ retailer, label }) => <a key={retailer} href={retailerSearchUrl(retailer, query)} target="_blank" rel="noreferrer">{retailer} · {label} <ExternalLink size={14} /></a>)}<small>Search results · Confirm product details with the retailer</small></div></article>
               })}</div>
+                : <div className="shopping-empty"><h2>No unowned wardrobe items yet</h2><p>Start from an inspiration image or description to find precise matches and shopping alternatives.</p><button className="primary-button" onClick={() => navigate('recreate')}>Match an inspiration <ChevronRight size={16} /></button></div>}
             </div>
           )
         }

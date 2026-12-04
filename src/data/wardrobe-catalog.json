@@ -11,7 +11,12 @@
     ["Red pocket T-shirt", "Red", "Cotton jersey", "short-sleeve crew-neck tee with chest pocket", "Casual", "womens-red-t-shirt"],
     ["Black-and-white striped top", "Black and white", "Cotton jersey", "short-sleeve horizontal stripe top", "Scandinavian", "black-and-white-striped-top"],
     ["Green short-sleeve shirt", "Green", "Woven fabric", "short-sleeve relaxed shirt", "Casual", "torso-of-a-person-in-a-green-shirt-against-blue-background"],
-    ["Olive sleeveless woven shirt", "Olive green", "Woven fabric", "sleeveless relaxed V-neck shirt", "Casual", "mens-fashion-loose-cotton-shirt"]
+    ["Olive sleeveless woven shirt", "Olive green", "Woven fabric", "sleeveless relaxed V-neck shirt", "Casual", "mens-fashion-loose-cotton-shirt"],
+    ["White fitted cotton tank top", "White", "Cotton jersey", "fitted sleeveless scoop-neck tank", "Clean Girl", "basic-white-tank"],
+    ["Plain white crew-neck T-shirt", "White", "Cotton jersey", "classic straight-fit short-sleeve crew-neck tee", "Casual", "basic-white-tee"],
+    ["White fitted crew-neck T-shirt", "White", "Cotton jersey", "fitted short-sleeve crew-neck tee", "Minimalist", "basic-white-fitted-tee"],
+    ["Black chest-logo cotton T-shirt", "Black", "Cotton jersey", "relaxed short-sleeve crew-neck graphic tee", "Streetwear", "basic-black-logo-tee"],
+    ["Blue cotton button-front shirt", "Blue", "Cotton poplin", "relaxed short-sleeve button-front shirt", "Scandinavian", "basic-blue-shirt"]
   ],
   "Bottoms": [
     ["Blue relaxed-fit jeans", "Mid blue", "Denim", "high-rise straight-leg jeans", "Casual", "person-holding-their-hands-in-jean-pockets"],
@@ -24,7 +29,10 @@
     ["Relaxed blue jeans", "Mid blue", "Denim", "relaxed straight-leg jeans", "Streetwear", "casual-urban-mens-fashion-jeans"],
     ["Stonewash jeans", "Stonewash blue", "Denim", "straight-leg faded jeans", "Y2K", "mens-fashion-stonewash-jeans-and-boots"],
     ["Black relaxed jeans", "Black", "Denim", "relaxed straight-leg jeans", "Streetwear", "torso-of-person-in-black-jeans-and-a-grey-soft-sweater"],
-    ["Vintage denim jeans", "Blue", "Denim", "classic straight-leg jeans", "Casual", "urban-vintage-denimn-on-hangers"]
+    ["Vintage denim jeans", "Blue", "Denim", "classic straight-leg jeans", "Casual", "urban-vintage-denimn-on-hangers"],
+    ["Dark-wash straight-leg jeans", "Dark blue", "Denim", "mid-rise straight-leg jeans with light distressing", "Casual", "basic-dark-jeans"],
+    ["Black full-length leggings", "Black", "Stretch jersey", "high-rise full-length athletic leggings", "Sporty", "basic-black-leggings"],
+    ["Dusty rose jogger pants", "Dusty rose", "Cotton jersey", "relaxed elastic-waist joggers", "Streetwear", "basic-pink-joggers"]
   ],
   "Dresses": [
     ["Red one-shoulder cocktail dress", "Red", "Crepe-look fabric", "one-shoulder fitted cocktail dress", "Evening Glamour", "cocktail-dress-off-shoulder"],
@@ -42,7 +50,10 @@
     ["Grey and olive color-block sweater", "Grey and olive", "Color-block knit", "relaxed crew-neck sweater", "Streetwear", "woman-wearing-grey-and-green-sweater"],
     ["White oversized sweater", "White", "Soft knit", "relaxed long-sleeve pullover", "Clean Girl", "woman-in-white-sweater-looks-into-camera-lens"],
     ["Black pullover hoodie", "Black", "Cotton fleece", "relaxed pullover hoodie", "Streetwear", "fall-mens-casual-hoodie-fashion"],
-    ["Hoodie and sweatpants set", "Charcoal grey", "Cotton fleece", "matching pullover hoodie and joggers", "Streetwear", "matching-hoodie-and-sweatpants"]
+    ["Hoodie and sweatpants set", "Charcoal grey", "Cotton fleece", "matching pullover hoodie and joggers", "Streetwear", "matching-hoodie-and-sweatpants"],
+    ["White cotton crewneck sweatshirt", "White", "Cotton fleece", "relaxed long-sleeve crewneck sweatshirt", "Casual", "basic-white-sweatshirt"],
+    ["Oatmeal relaxed knit sweater", "Oatmeal", "Cotton knit", "relaxed long-sleeve crewneck sweater", "Scandinavian", "basic-oatmeal-knit"],
+    ["Yellow cropped hoodie and joggers set", "Yellow", "Cotton fleece", "cropped pullover hoodie with matching joggers", "Streetwear", "basic-yellow-hoodie-set"]
   ],
   "Outerwear": [
     ["Black belted trench coat", "Black", "Gabardine-look fabric", "long double-breasted trench coat", "Classic", "woman-in-black-trench-in-winter-woods"],
@@ -68,7 +79,10 @@
     ["Black dance sneakers", "Black", "Mesh and rubber", "low-top athletic sneakers", "Sporty", "mens-dance-sneakers"],
     ["Black leather loafers", "Black", "Leather", "low-profile slip-on loafers", "Old Money", "loafers-leaning-along-white-wall"],
     ["White-and-blue retro high-tops", "White and blue", "Leather and rubber", "padded high-top lace-up sneakers", "Y2K", "sneakers-in-front-of-red-wall"],
-    ["Black leather dress shoes", "Black", "Leather", "lace-up cap-toe dress shoes", "Elegant", "mens-dress-shoes"]
+    ["Black leather dress shoes", "Black", "Leather", "lace-up cap-toe dress shoes", "Elegant", "mens-dress-shoes"],
+    ["White low-top sneakers with coral accents", "White and coral", "Mesh and synthetic leather", "cushioned low-top lace-up sneakers", "Sporty", "basic-white-sneakers"],
+    ["Brown low-top sneakers", "Brown", "Canvas and synthetic leather", "low-top lace-up sneakers with white sole", "Casual", "basic-brown-sneakers"],
+    ["Black and red high-top sneakers", "Black and red", "Leather-look upper and rubber", "padded high-top lace-up sneakers", "Streetwear", "basic-red-black-sneakers"]
   ],
   "Bags": [
     ["Brown leather shoulder bag", "Brown", "Textured leather-look finish", "soft top-handle shoulder bag", "Quiet Luxury", "leather-handbag-on-bed"],

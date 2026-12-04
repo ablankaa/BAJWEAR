@@ -135,6 +135,63 @@ test('inspiration matching ranks owned close matches and flags missing details',
   assert.equal(matchInspiration('just a look', []).hasTargets, false)
 })
 
+test('inspiration matching separates multiple garments and same-category pieces', () => {
+  const tank = item('white-tank', 'Tops', {
+    name: 'White fitted cotton tank top',
+    color: 'White',
+    material: 'cotton',
+    fit: 'fitted sleeveless',
+  })
+  const tee = item('black-tee', 'Tops', {
+    name: 'Black cotton crew-neck tee',
+    color: 'Black',
+    material: 'cotton',
+  })
+  const jeans = item('blue-jeans', 'Bottoms', {
+    name: 'Blue straight-leg jeans',
+    color: 'Blue',
+    fit: 'straight-leg',
+  })
+  const result = matchInspiration('A white tank top and a black cotton tee with straight-leg jeans.', [
+    tank,
+    tee,
+    jeans,
+  ])
+
+  assert.deepEqual(result.matches.map((match) => match.category), ['Tops', 'Tops', 'Bottoms'])
+  assert.deepEqual(result.matches.map((match) => match.query), [
+    'white tank top',
+    'black cotton tee',
+    'straight-leg jeans',
+  ])
+  assert.deepEqual(result.matches.map((match) => match.best), [tank, tee, jeans])
+  assert.ok(result.matches.every((match) => match.closeMatch))
+})
+
+test('inspiration matching does not offer unrelated same-category alternatives', () => {
+  const cottonBlouse = item('cotton-blouse', 'Tops', {
+    name: 'Red cotton blouse',
+    color: 'Red',
+    material: 'cotton',
+  })
+  const match = matchInspiration('red silk blouse', [cottonBlouse]).matches[0]
+
+  assert.equal(match.closeMatch, false)
+  assert.deepEqual(match.alternatives, [])
+})
+
+test('inspiration color matching recognizes light-blue descriptions against blue pieces', () => {
+  const blueShirt = item('blue-shirt', 'Tops', {
+    name: 'Blue cotton button-front shirt',
+    color: 'Blue',
+    material: 'cotton',
+  })
+  const match = matchInspiration('light blue cotton shirt', [blueShirt]).matches[0]
+
+  assert.equal(match.best, blueShirt)
+  assert.equal(match.closeMatch, true)
+})
+
 test('image palettes guide matching and color extraction works locally', () => {
   const blackTop = item('black-top', 'Tops', { name: 'Black relaxed tee', color: 'Black' })
   const blueJeans = item('blue-jeans', 'Bottoms', { name: 'Blue straight jeans', color: 'Blue' })
@@ -198,5 +255,13 @@ test('retailer searches use encoded queries and the correct retailer routes', ()
   assert.equal(
     retailerSearchUrl('Mytheresa', 'leather bag'),
     'https://www.mytheresa.com/us/en/search?query=leather%20bag',
+  )
+  assert.equal(
+    retailerSearchUrl('Target', 'ivory linen relaxed-fit blazer'),
+    'https://www.target.com/s?searchTerm=ivory%20linen%20relaxed-fit%20blazer',
+  )
+  assert.equal(
+    retailerSearchUrl('Old Navy', 'ivory linen relaxed-fit blazer'),
+    'https://oldnavy.gap.com/browse/search.do?searchText=ivory%20linen%20relaxed-fit%20blazer',
   )
 })

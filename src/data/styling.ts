@@ -47,8 +47,11 @@ function containsColor(itemText: string, color: string) {
   const colorAliases: Record<string, string[]> = {
     beige: ['khaki', 'tan', 'cream'], cream: ['ivory', 'beige'], white: ['ivory', 'cream'],
     black: ['charcoal'], grey: ['gray', 'charcoal'], gray: ['grey', 'charcoal'],
-    blue: ['navy', 'indigo'], navy: ['blue'], pink: ['blush'], brown: ['chocolate', 'cognac'],
-    olive: ['green'], burgundy: ['red'], yellow: ['butter yellow', 'champagne'],
+    blue: ['navy', 'indigo', 'light blue', 'powder blue'], 'light blue': ['blue', 'powder blue', 'sky blue'],
+    'powder blue': ['light blue', 'blue'], navy: ['blue'], pink: ['blush'], 'soft pink': ['pink', 'blush'],
+    brown: ['chocolate', 'cognac'], 'chocolate brown': ['brown', 'cognac'],
+    olive: ['green'], 'olive green': ['olive', 'green'], burgundy: ['red'],
+    yellow: ['butter yellow', 'champagne'], champagne: ['cream', 'beige', 'gold'],
   }
   return itemText.includes(color)
     || (colorAliases[color] ?? []).some((alias) => itemText.includes(alias))
@@ -156,19 +159,20 @@ export function recommendOutfits(
 }
 
 const inspirationCategories: { category: WardrobeCategory; terms: RegExp }[] = [
-  { category: 'Tops', terms: /\b(top|blouse|shirt|tee|t-shirt|tank|bodysuit|polo)\b/i },
-  { category: 'Bottoms', terms: /\b(trouser|pants|jeans|skirt|shorts|joggers?)\b/i },
-  { category: 'Dresses', terms: /\b(dress|gown|jumpsuit)\b/i },
-  { category: 'Knitwear', terms: /\b(sweater|cardigan|hoodie|tracksuit|sweatshirt|sweatpants|knitwear|turtleneck|knit)\b/i },
-  { category: 'Outerwear', terms: /\b(blazer|coat|jacket|trench|outerwear|bomber|windbreaker)\b/i },
-  { category: 'Shoes', terms: /\b(shoes?|sneakers?|trainers?|loafers?|flats?|boots?|heels?|slingbacks?|sandals?)\b/i },
-  { category: 'Bags', terms: /\b(bag|handbag|purse|tote|clutch|crossbody|bucket bag|duffle)\b/i },
-  { category: 'Jewelry', terms: /\b(jewelry|jewellery|earrings?|necklace|bracelet|rings?|watch)\b/i },
-  { category: 'Accessories', terms: /\b(accessories|sunglasses|belt|scarf|hat|cap|gloves?|hair clip|pin)\b/i },
+  { category: 'Tops', terms: /\b(tank top|t-shirt|top|blouse|shirt|tee|tank|bodysuit|polo)\b/gi },
+  { category: 'Bottoms', terms: /\b(trouser|pants|jeans|skirt|shorts|joggers?)\b/gi },
+  { category: 'Dresses', terms: /\b(dress|gown|jumpsuit)\b/gi },
+  { category: 'Knitwear', terms: /\b(sweater|cardigan|hoodie|tracksuit|sweatshirt|sweatpants|knitwear|turtleneck|knit)\b/gi },
+  { category: 'Outerwear', terms: /\b(blazer|coat|jacket|trench|outerwear|bomber|windbreaker)\b/gi },
+  { category: 'Shoes', terms: /\b(shoes?|sneakers?|trainers?|loafers?|flats?|boots?|heels?|slingbacks?|sandals?)\b/gi },
+  { category: 'Bags', terms: /\b(bucket bag|crossbody bag|bag|handbag|purse|tote|clutch|crossbody|duffle)\b/gi },
+  { category: 'Jewelry', terms: /\b(jewelry|jewellery|earrings?|necklace|bracelet|rings?|watch)\b/gi },
+  { category: 'Accessories', terms: /\b(accessories|sunglasses|belt|scarf|hat|cap|gloves?|hair clip|pin)\b/gi },
 ]
 
 const inspirationColors = ['chocolate brown', 'light blue', 'butter yellow', 'olive green', 'soft pink', 'burgundy', 'champagne', 'cream', 'beige', 'black', 'white', 'navy', 'grey', 'gray', 'silver', 'gold', 'red', 'brown', 'pink', 'blue', 'green']
-const inspirationStopWords = new Set(['with', 'from', 'this', 'that', 'look', 'wearing', 'wear', 'outfit', 'the', 'and', 'for', 'has', 'have', 'pair', 'piece', 'pieces', 'style'])
+const inspirationStopWords = new Set(['a', 'an', 'with', 'from', 'this', 'that', 'look', 'wearing', 'wear', 'outfit', 'the', 'and', 'for', 'has', 'have', 'pair', 'piece', 'pieces', 'style', 'please'])
+const genericGarmentTerms = new Set(['top', 'blouse', 'shirt', 'tee', 't', 'trouser', 'trousers', 'pants', 'jeans', 'skirt', 'shorts', 'dress', 'gown', 'jumpsuit', 'sweater', 'cardigan', 'hoodie', 'sweatshirt', 'coat', 'jacket', 'blazer', 'shoes', 'shoe', 'sneakers', 'trainers', 'loafers', 'boots', 'heels', 'sandals', 'bag', 'handbag', 'purse', 'tote', 'clutch', 'crossbody', 'jewelry', 'jewellery', 'earrings', 'necklace', 'bracelet', 'ring', 'watch', 'accessories', 'sunglasses', 'belt', 'scarf', 'hat', 'cap', 'gloves'])
 
 export type InspirationMatch = {
   category: WardrobeCategory
@@ -178,25 +182,46 @@ export type InspirationMatch = {
   closeMatch: boolean
 }
 
+type InspirationTarget = {
+  category: WardrobeCategory
+  query: string
+  color?: string
+  tokens: string[]
+}
+
 export function matchInspiration(
   description: string,
   wardrobe: WardrobeItem[],
   imageColors: string[] = [],
   style = '',
 ): { matches: InspirationMatch[]; hasTargets: boolean } {
-  const targets = inspirationCategories.flatMap(({ category, terms }) => {
-    const match = terms.exec(description)
-    if (!match) return []
-    const before = description.slice(0, match.index).search(/[,;.!?\n][^,;.!?\n]*$/)
-    const start = before < 0 ? 0 : before + 1
-    const rest = description.slice(match.index + match[0].length)
-    const delimiter = rest.search(/[,;.!?\n]/)
-    const end = delimiter < 0 ? description.length : match.index + match[0].length + delimiter
-    const segment = description.slice(start, end).trim()
+  const found: Array<{ category: WardrobeCategory; index: number; end: number }> = []
+  for (const { category, terms } of inspirationCategories) {
+    for (const match of description.matchAll(terms)) {
+      if (match.index !== undefined) found.push({ category, index: match.index, end: match.index + match[0].length })
+    }
+  }
+  found.sort((left, right) => left.index - right.index)
+  const targets: InspirationTarget[] = found.map((garment, index) => {
+    const previousEnd = found[index - 1]?.end ?? 0
+    const nextStart = found[index + 1]?.index ?? description.length
+    const before = description.slice(previousEnd, garment.index)
+    const after = description.slice(garment.end, nextStart)
+    const sentencePrefix = before.split(/[;.!?\n]/).at(-1) ?? ''
+    const sentenceSuffix = after.split(/[,;.!?\n]/, 1)[0] ?? ''
+    const prefix = sentencePrefix.split(/\b(?:and|with|plus|paired with|alongside|then)\b/i).at(-1) ?? sentencePrefix
+    const suffix = sentenceSuffix.split(/\b(?:and|with|plus|paired with|alongside|then)\b/i, 1)[0] ?? sentenceSuffix
+    const segment = `${prefix} ${description.slice(garment.index, garment.end)}${suffix}`
+      .replace(/\s+/g, ' ')
+      .trim()
+      .replace(/^[,;:\s]+/, '')
+      .replace(/^(?:a|an|the)\s+/i, '')
     const lowerSegment = segment.toLowerCase()
     const color = inspirationColors.find((candidate) => lowerSegment.includes(candidate))
-    const tokens = lowerSegment.match(/[a-z]{3,}/g)?.filter((token) => !inspirationStopWords.has(token)) ?? []
-    return [{ category, color, query: segment || category, tokens }]
+    const colorWords = new Set(color?.split(' ') ?? [])
+    const tokens = [...new Set(lowerSegment.match(/[a-z]{3,}/g) ?? [])]
+      .filter((token) => !inspirationStopWords.has(token) && !genericGarmentTerms.has(token) && !colorWords.has(token))
+    return { category: garment.category, color, query: segment || garment.category, tokens }
   })
 
   if (!targets.length && imageColors.length) {
@@ -216,16 +241,22 @@ export function matchInspiration(
       const colorMatch = colors.some((color) => containsColor(itemText, color.toLowerCase()))
       const sharedTerms = target.tokens.filter((token) => itemText.includes(token))
       const styleAffinity = selectedStyleTerms.filter((term) => itemText.includes(term)).length
-      const score = (colorMatch ? 5 : 0) + sharedTerms.length * 2 + styleAffinity * 1.5
+      const score = (colorMatch ? 5 : 0) + sharedTerms.length * 3 + styleAffinity * 1.5
       return { item, score, colorMatch, sharedTerms: sharedTerms.length }
     }).sort((left, right) => right.score - left.score)
     const best = ranked[0]
-    const closeMatch = Boolean(best && (best.colorMatch && (best.sharedTerms >= 1 || !target.tokens.length) || best.sharedTerms >= 2))
+    const requiredFeatures = Math.max(1, Math.ceil(target.tokens.length / 2))
+    const closeMatch = Boolean(best && (
+      (best.colorMatch && (!target.tokens.length || best.sharedTerms >= requiredFeatures))
+      || (!best.colorMatch && best.sharedTerms >= Math.max(2, requiredFeatures))
+    ))
+    const relevant = ranked.filter(({ colorMatch, sharedTerms }) =>
+      sharedTerms > 0 || (colorMatch && !target.tokens.length))
     return {
       category: target.category,
       query: target.query,
       best: best?.item,
-      alternatives: ranked.slice(best && closeMatch ? 1 : 0, best && closeMatch ? 4 : 3).map(({ item }) => item),
+      alternatives: relevant.slice(best && closeMatch ? 1 : 0, best && closeMatch ? 4 : 3).map(({ item }) => item),
       closeMatch,
     }
   })
@@ -269,10 +300,12 @@ export function dominantColors(samples: Array<[number, number, number]>) {
     .map(([color]) => color)
 }
 
-export function retailerSearchUrl(retailer: 'Amazon' | 'Nordstrom' | 'Zara' | 'Mytheresa', query: string) {
+export function retailerSearchUrl(retailer: 'Amazon' | 'Nordstrom' | 'Zara' | 'Mytheresa' | 'Target' | 'Old Navy', query: string) {
   const search = encodeURIComponent(query)
   if (retailer === 'Amazon') return `https://www.amazon.com/s?k=${search}`
   if (retailer === 'Zara') return `https://www.zara.com/us/en/search?searchTerm=${search}`
   if (retailer === 'Mytheresa') return `https://www.mytheresa.com/us/en/search?query=${search}`
+  if (retailer === 'Target') return `https://www.target.com/s?searchTerm=${search}`
+  if (retailer === 'Old Navy') return `https://oldnavy.gap.com/browse/search.do?searchText=${search}`
   return `https://www.nordstrom.com/sr?keyword=${search}`
 }
