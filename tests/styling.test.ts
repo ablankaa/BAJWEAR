@@ -192,6 +192,19 @@ test('inspiration color matching recognizes light-blue descriptions against blue
   assert.equal(match.closeMatch, true)
 })
 
+test('color matching does not treat the end of tailored as the color red', () => {
+  const blueBlazer = item('blue-blazer', 'Outerwear', {
+    name: 'Tailored blue blazer',
+    color: 'Blue',
+    fit: 'tailored',
+  })
+  const match = matchInspiration('tailored blazer', [blueBlazer], ['red']).matches[0]
+
+  assert.equal(match.best, blueBlazer)
+  assert.equal(match.closeMatch, false)
+  assert.equal(inspirationShoppingQuery(match, 'Elegant'), 'elegant red tailored blazer')
+})
+
 test('image palettes guide matching and color extraction works locally', () => {
   const blackTop = item('black-top', 'Tops', { name: 'Black relaxed tee', color: 'Black' })
   const blueJeans = item('blue-jeans', 'Bottoms', { name: 'Blue straight jeans', color: 'Blue' })

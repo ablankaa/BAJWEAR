@@ -8,11 +8,12 @@ import {
 } from 'lucide-react'
 import { migrateSavedOutfits, migrateWardrobe, wardrobe as sampleWardrobe } from './data/wardrobe'
 import { dominantColors, inspirationShoppingQuery, matchInspiration, pickItems, recommendOutfits, shoppingAlternatives, wardrobeShoppingQuery } from './data/styling'
-import type { WeatherCondition } from './data/styling'
+import type { InspirationMatch, WeatherCondition } from './data/styling'
 import type { Outfit, WardrobeItem } from './types'
 import './App.css'
 
 type Page = 'home' | 'wardrobe' | 'create' | 'recreate' | 'discover' | 'saved' | 'planner' | 'profile' | 'shopping'
+type InspirationShoppingContext = { description: string; palette: string[]; aesthetic: string }
 
 const pageLabels: Record<Page, string> = {
   home: 'Home', wardrobe: 'My Wardrobe', create: 'Create My Outfit',
@@ -53,6 +54,7 @@ function App() {
     readStorage<WardrobeItem[] | null>('baj-wardrobe', null),
   ))
   const [planner, setPlanner] = useState<Record<string, string>>(() => readStorage('baj-planner', {}))
+  const [inspirationShopping, setInspirationShopping] = useState<InspirationShoppingContext | null>(null)
   const [toast, setToast] = useState('')
 
   useEffect(() => localStorage.setItem('baj-wardrobe', JSON.stringify(wardrobe)), [wardrobe])
@@ -91,12 +93,12 @@ function App() {
         {page === 'home' && <HomePage wardrobe={wardrobe} saved={saved} navigate={navigate} />}
         {page === 'wardrobe' && <WardrobePage wardrobe={wardrobe} setWardrobe={setWardrobe} showToast={showToast} />}
         {page === 'create' && <CreatePage wardrobe={wardrobe} saved={saved} setSaved={setSaved} showToast={showToast} setPlanner={setPlanner} />}
-        {page === 'recreate' && <RecreatePage wardrobe={wardrobe} saved={saved} setSaved={setSaved} showToast={showToast} />}
+        {page === 'recreate' && <RecreatePage wardrobe={wardrobe} saved={saved} setSaved={setSaved} showToast={showToast} setInspirationShopping={setInspirationShopping} />}
         {page === 'discover' && <DiscoverPage wardrobe={wardrobe} saved={saved} setSaved={setSaved} showToast={showToast} />}
         {page === 'saved' && <SavedPage wardrobe={wardrobe} saved={saved} setSaved={setSaved} setPlanner={setPlanner} showToast={showToast} />}
         {page === 'planner' && <PlannerPage saved={saved} planner={planner} setPlanner={setPlanner} />}
         {page === 'profile' && <ProfilePage />}
-        {page === 'shopping' && <ShoppingPage wardrobe={wardrobe} navigate={navigate} />}
+        {page === 'shopping' && <ShoppingPage wardrobe={wardrobe} inspiration={inspirationShopping} navigate={navigate} />}
       </main>
 
       <nav className="mobile-nav">
@@ -327,7 +329,7 @@ function CreatePage({ wardrobe, saved: _saved, setSaved, showToast, setPlanner }
   )
 }
 
-function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardrobe: WardrobeItem[]; saved: Outfit[]; setSaved: Dispatch<SetStateAction<Outfit[]>>; showToast: (message: string) => void }) {
+function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast, setInspirationShopping }: { wardrobe: WardrobeItem[]; saved: Outfit[]; setSaved: Dispatch<SetStateAction<Outfit[]>>; showToast: (message: string) => void; setInspirationShopping: Dispatch<SetStateAction<InspirationShoppingContext | null>> }) {
   const [preview, setPreview] = useState('')
   const [mode, setMode] = useState('Pinterest')
   const [description, setDescription] = useState('')
@@ -400,6 +402,7 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
   }
 
   const recreate = () => {
+    setInspirationShopping({ description, palette, aesthetic: imageStyle })
     const generatedAt = new Date().toISOString()
     const options = recommendOutfits(wardrobe, occasion, imageStyle, temperature, weather, description, palette)
       .map((items, index): Outfit => ({
@@ -551,14 +554,28 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
           )
         }
 
-        function ShoppingPage({ wardrobe, navigate }: { wardrobe: WardrobeItem[]; navigate: (page: Page) => void }) {
+        function ShoppingPage({ wardrobe, inspiration, navigate }: { wardrobe: WardrobeItem[]; inspiration: InspirationShoppingContext | null; navigate: (page: Page) => void }) {
           const [budget, setBudget] = useState('Mid-range')
           const missing = wardrobe.filter((item) => !item.owned)
+          const inspirationMatches: InspirationMatch[] = inspiration
+            ? matchInspiration(inspiration.description, wardrobe, inspiration.palette, inspiration.aesthetic).matches.filter((match) => !match.closeMatch)
+            : []
           return (
             <div className="page">
               <header className="page-header"><div><p className="eyebrow">ONLY WHAT'S MISSING</p><h1>Complete the Look</h1><p>Search specific retailer results for items not in your wardrobe.</p></div><label className="budget-select">Preferred price<select value={budget} onChange={(event) => setBudget(event.target.value)}><option>Affordable</option><option>Mid-range</option><option>Premium</option></select></label></header>
+              <section className="content-section">
+                <div className="section-heading"><div><p className="eyebrow">LATEST INSPIRATION</p><h2>Items missing from your look</h2></div></div>
+                {inspirationMatches.length ? <div className="shopping-grid">{inspirationMatches.map((match, index) => {
+                  const query = inspirationShoppingQuery(match, inspiration?.aesthetic ?? '')
+                  const alternatives = [...shoppingAlternatives(query)].sort((left, right) =>
+                    Number(right.priceTier === budget) - Number(left.priceTier === budget))
+                  return <article className="shopping-card" key={`${match.category}-${match.query}-${index}`}><p className="eyebrow">{match.category} · {inspiration?.aesthetic}</p><h2>{match.query}</h2><p>Based on your described inspiration; no close owned match was found.</p><div className="shopping-links">{alternatives.map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noreferrer">{retailer} · {priceTier} <ExternalLink size={14} /></a>)}<small>Retailer search results · Confirm product details with the retailer</small></div></article>
+                })}</div> : <div className="shopping-owned"><Check size={16} /><span>{inspiration ? 'No described missing garments right now. If the inspiration has clothing gaps, describe each garment on Recreate This Look and generate again.' : 'Generate an inspiration match first to see shopping suggestions tailored to its missing garments.'}</span></div>}
+              </section>
               <div className="shopping-owned"><Check size={16} /><span><b>Recommendations follow your inspiration.</b> Describe an item on the recreation screen to see three color- and style-specific retailer searches.</span></div>
               <p className="shopping-disclaimer">Links open retailer search results, not verified product pages. BAJ WEAR does not have live product feeds, so product photos, stock and prices are provided by the retailer and should be confirmed there.</p>
+              <section className="content-section">
+              <div className="section-heading"><div><p className="eyebrow">WARDROBE WISHLIST</p><h2>Pieces marked “Need this”</h2></div></div>
               {missing.length ? <div className="shopping-grid">{missing.map((item) => {
                 const query = wardrobeShoppingQuery(item)
                 const alternatives = [...shoppingAlternatives(query)].sort((left, right) =>
@@ -566,6 +583,7 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast }: { wardro
                 return <article className="shopping-card" key={item.id}><div><WardrobePhoto item={item} decorative /><span>Wardrobe photo reference</span></div><p className="eyebrow">{item.category}</p><h2>{item.name}</h2><p>{item.color} · {item.material} · {item.fit}</p><div className="shopping-links">{alternatives.map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noreferrer">{retailer} · {priceTier} <ExternalLink size={14} /></a>)}<small>Search results · Confirm product details with the retailer</small></div></article>
               })}</div>
                 : <div className="shopping-empty"><h2>No unowned wardrobe items yet</h2><p>Mark pieces you want in your wardrobe, or match an inspiration to find specific gaps.</p><div className="shopping-empty-actions"><button className="primary-button" onClick={() => navigate('wardrobe')}>Update ownership <ChevronRight size={16} /></button><button className="primary-button" onClick={() => navigate('recreate')}>Match an inspiration <ChevronRight size={16} /></button></div></div>}
+              </section>
             </div>
           )
         }

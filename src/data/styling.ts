@@ -53,8 +53,12 @@ function containsColor(itemText: string, color: string) {
     olive: ['green'], 'olive green': ['olive', 'green'], burgundy: ['red'],
     yellow: ['butter yellow', 'champagne'], champagne: ['cream', 'beige', 'gold'],
   }
-  return itemText.includes(color)
-    || (colorAliases[color] ?? []).some((alias) => itemText.includes(alias))
+  const normalizedText = ` ${itemText.toLowerCase().replace(/[^a-z]+/g, ' ').trim()} `
+  const includesColor = (candidate: string) => {
+    const normalizedColor = candidate.toLowerCase().replace(/[^a-z]+/g, ' ').trim()
+    return normalizedText.includes(` ${normalizedColor} `)
+  }
+  return includesColor(color) || (colorAliases[color] ?? []).some(includesColor)
 }
 
 export function pickItems(
