@@ -82,6 +82,28 @@ test('three recommendations use different owned clothing combinations', () => {
   }
 })
 
+test('outfit selection favors balanced silhouettes and harmonious colors', () => {
+  const fittedTop = item('fitted-top', 'Tops', {
+    name: 'Fitted green cotton top',
+    color: 'Green',
+    fit: 'fitted',
+  })
+  const wideLeg = item('wide-leg', 'Bottoms', {
+    name: 'Cream wide-leg trousers',
+    color: 'Cream',
+    fit: 'wide-leg',
+  })
+  const clashingBottom = item('red-bottom', 'Bottoms', {
+    name: 'Bright red skinny trousers',
+    color: 'Red',
+    fit: 'skinny',
+  })
+
+  const outfit = pickItems([fittedTop, wideLeg, clashingBottom], 'Casual day', 'Trendy', 18, 1)
+  assert.ok(outfit.includes(wideLeg))
+  assert.ok(!outfit.includes(clashingBottom))
+})
+
 test('weather conditions promote practical layers and footwear', () => {
   const casualTop = item('top', 'Tops', { name: 'Cotton tee' })
   const trousers = item('bottoms', 'Bottoms', { name: 'Relaxed trousers' })
@@ -94,6 +116,51 @@ test('weather conditions promote practical layers and footwear', () => {
   const rainy = pickItems(wardrobe, 'Casual day', 'Casual', 18, 1, '', 'Rainy')
   assert.ok(rainy.includes(lightJacket))
   assert.ok(rainy.includes(boots))
+
+  const beachShorts = item('beach-shorts', 'Bottoms', { name: 'Light linen shorts', material: 'linen' })
+  const beachJeans = item('beach-jeans', 'Bottoms', { name: 'Dark denim jeans', material: 'denim' })
+  const sandals = item('sandals', 'Shoes', { name: 'Leather flat sandals', material: 'leather' })
+  const closedShoes = item('closed-shoes', 'Shoes', { name: 'Leather ankle boots', material: 'leather' })
+  const beachLook = pickItems([beachShorts, beachJeans, sandals, closedShoes], 'Beach', 'Casual', 30)
+  assert.ok(beachLook.includes(beachShorts))
+  assert.ok(beachLook.includes(sandals))
+
+  const warmBlouse = item('silk-blouse', 'Tops', { name: 'Silk button-front blouse', material: 'silk', occasions: ['Work'] })
+  const casualTee = item('graphic-tee', 'Tops', { name: 'Graphic cotton tee', occasions: ['Work'] })
+  const tailoredTrousers = item('tailored-trousers', 'Bottoms', { name: 'Tailored wool trousers', material: 'wool', occasions: ['Work'] })
+  const workJeans = item('work-jeans', 'Bottoms', { name: 'Blue denim jeans', material: 'denim', occasions: ['Work'] })
+  const loafers = item('work-loafers', 'Shoes', { name: 'Black leather loafers', material: 'leather', occasions: ['Work'] })
+  const casualTrainers = item('work-trainers', 'Shoes', { name: 'White canvas sneakers', material: 'canvas', occasions: ['Work'] })
+  const workLook = pickItems(
+    [warmBlouse, casualTee, tailoredTrousers, workJeans, loafers, casualTrainers],
+    'Business meeting',
+    'Business chic',
+    18,
+  )
+  assert.ok(workLook.includes(warmBlouse))
+  assert.ok(workLook.includes(tailoredTrousers))
+  assert.ok(workLook.includes(loafers))
+
+  const winterDress = item('winter-dress', 'Dresses', { name: 'Black velvet evening dress', style: 'Evening Glamour' })
+  const winterCoat = item('winter-coat', 'Outerwear', { name: 'Long wool winter coat', material: 'wool' })
+  const winterKnit = item('winter-knit', 'Knitwear', { name: 'Cream wool sweater', material: 'wool' })
+  const snowBoots = item('snow-boots', 'Shoes', { name: 'Black leather snow boots', material: 'leather' })
+  const eveningHeels = item('evening-heels', 'Shoes', { name: 'Ivory pointed heels', style: 'Evening Glamour' })
+  const warmScarf = item('warm-scarf', 'Accessories', { name: 'Cream wool scarf', material: 'wool' })
+  const winterLook = pickItems(
+    [winterDress, winterCoat, winterKnit, snowBoots, eveningHeels, warmScarf],
+    'Dinner',
+    'Evening glamour',
+    2,
+    1,
+    '',
+    'Snowy',
+  )
+  assert.ok(winterLook.includes(winterCoat))
+  assert.ok(winterLook.includes(winterKnit))
+  assert.ok(winterLook.includes(snowBoots))
+  assert.ok(winterLook.includes(warmScarf))
+  assert.ok(!winterLook.includes(eveningHeels))
 })
 
 test('inspiration matching ranks owned close matches and flags missing details', () => {
@@ -168,6 +235,23 @@ test('inspiration matching separates multiple garments and same-category pieces'
   assert.ok(result.matches.every((match) => match.closeMatch))
 })
 
+test('inspiration parser keeps garment details with the correct item and ignores top-handle bags as tops', () => {
+  const result = matchInspiration(
+    'An oversized black blazer over a white fitted tee with wide-leg cream trousers and brown top-handle bag',
+    [],
+  )
+
+  assert.deepEqual(result.matches.map(({ category, query }) => [category, query]), [
+    ['Outerwear', 'oversized black blazer'],
+    ['Tops', 'white fitted tee'],
+    ['Bottoms', 'wide-leg cream trousers'],
+    ['Bags', 'brown top-handle bag'],
+  ])
+
+  const trimDetail = matchInspiration('White blouse with lace trim and black jeans', []).matches
+  assert.deepEqual(trimDetail.map(({ query }) => query), ['White blouse with lace trim', 'black jeans'])
+})
+
 test('inspiration matching does not offer unrelated same-category alternatives', () => {
   const cottonBlouse = item('cotton-blouse', 'Tops', {
     name: 'Red cotton blouse',
@@ -202,10 +286,10 @@ test('color matching does not treat the end of tailored as the color red', () =>
 
   assert.equal(match.best, blueBlazer)
   assert.equal(match.closeMatch, false)
-  assert.equal(inspirationShoppingQuery(match, 'Elegant'), 'elegant red tailored blazer')
+  assert.equal(inspirationShoppingQuery(match, 'Elegant'), 'elegant tailored blazer')
 })
 
-test('image palettes guide matching and color extraction works locally', () => {
+test('image palettes guide outfits while explicit garment colors guide specific shopping queries', () => {
   const blackTop = item('black-top', 'Tops', { name: 'Black relaxed tee', color: 'Black' })
   const blueJeans = item('blue-jeans', 'Bottoms', { name: 'Blue straight jeans', color: 'Blue' })
   const beigeShoes = item('beige-shoes', 'Shoes', { name: 'Beige trainers', color: 'Beige' })
@@ -232,8 +316,8 @@ test('image palettes guide matching and color extraction works locally', () => {
   })
   const darkPhotoColors = dominantColors([[12, 12, 12], [20, 20, 20]])
   const lightPhotoColors = dominantColors([[240, 230, 215], [245, 236, 220]])
-  const darkPhoto = matchInspiration('tailored silk blazer', [blackBlazer, creamBlazer], darkPhotoColors, 'Elegant').matches[0]
-  const lightPhoto = matchInspiration('tailored silk blazer', [blackBlazer, creamBlazer], lightPhotoColors, 'Elegant').matches[0]
+  const darkPhoto = matchInspiration('black tailored silk blazer', [blackBlazer, creamBlazer], darkPhotoColors, 'Elegant').matches[0]
+  const lightPhoto = matchInspiration('cream tailored silk blazer', [blackBlazer, creamBlazer], lightPhotoColors, 'Elegant').matches[0]
   const darkQuery = inspirationShoppingQuery(darkPhoto, 'Elegant')
   const lightQuery = inspirationShoppingQuery(lightPhoto, 'Elegant')
   assert.equal(darkPhoto.best, blackBlazer)
@@ -241,6 +325,10 @@ test('image palettes guide matching and color extraction works locally', () => {
   assert.equal(darkQuery, 'elegant black tailored silk blazer')
   assert.equal(lightQuery, 'elegant cream tailored silk blazer')
   assert.notEqual(shoppingAlternatives(darkQuery)[0].url, shoppingAlternatives(lightQuery)[0].url)
+  assert.equal(
+    inspirationShoppingQuery(matchInspiration('tailored silk blazer', [blackBlazer, creamBlazer], darkPhotoColors, 'Elegant').matches[0], 'Elegant'),
+    'elegant tailored silk blazer',
+  )
 
   const paletteTop = item('palette-top', 'Tops', { name: 'Black cotton tee', color: 'Black' })
   const nonPaletteTop = item('non-palette-top', 'Tops', { name: 'White cotton tee', color: 'White' })
@@ -353,4 +441,18 @@ test('shopping search queries change with each unowned item and retain its detai
 
   const missingBoot = matchInspiration('a pair of black leather boots', [], [], 'Streetwear').matches[0]
   assert.equal(inspirationShoppingQuery(missingBoot, 'Streetwear'), 'streetwear black leather boots')
+})
+
+test('inspiration shopping links change for different missing garments and colors', () => {
+  const jacket = matchInspiration('cropped red leather moto jacket', [], [], 'Streetwear').matches[0]
+  const trousers = matchInspiration('cream linen wide-leg trousers', [], [], 'Elegant').matches[0]
+  const jacketQuery = inspirationShoppingQuery(jacket, 'Streetwear')
+  const trousersQuery = inspirationShoppingQuery(trousers, 'Elegant')
+
+  assert.equal(jacketQuery, 'streetwear cropped red leather moto jacket')
+  assert.equal(trousersQuery, 'elegant cream linen wide-leg trousers')
+  assert.notDeepEqual(
+    shoppingAlternatives(jacketQuery).map(({ url }) => url),
+    shoppingAlternatives(trousersQuery).map(({ url }) => url),
+  )
 })

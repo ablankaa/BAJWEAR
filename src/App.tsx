@@ -45,6 +45,15 @@ function WardrobePhoto({ item, decorative = false }: { item: WardrobeItem; decor
   return <img src={item.image} alt={decorative ? '' : item.name} onError={() => setUnavailable(true)} />
 }
 
+function ShoppingLinks({ query, preferredPrice }: { query: string; preferredPrice?: string }) {
+  const alternatives = [...shoppingAlternatives(query)].sort((left, right) =>
+    Number(right.priceTier === preferredPrice) - Number(left.priceTier === preferredPrice))
+  return <div className="shopping-links">
+    {alternatives.map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noopener noreferrer">{retailer} · {priceTier} <ExternalLink size={14} /></a>)}
+    <small>Retailer search results · Confirm product details with the retailer</small>
+  </div>
+}
+
 function App() {
   const [page, setPage] = useState<Page>('home')
   const [wardrobe, setWardrobe] = useState<WardrobeItem[]>(() => migrateWardrobe(readStorage<WardrobeItem[] | null>('baj-wardrobe', null), sampleWardrobe))
@@ -332,6 +341,7 @@ function CreatePage({ wardrobe, saved: _saved, setSaved, showToast, setPlanner }
 function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast, setInspirationShopping }: { wardrobe: WardrobeItem[]; saved: Outfit[]; setSaved: Dispatch<SetStateAction<Outfit[]>>; showToast: (message: string) => void; setInspirationShopping: Dispatch<SetStateAction<InspirationShoppingContext | null>> }) {
   const [preview, setPreview] = useState('')
   const [mode, setMode] = useState('Pinterest')
+  const [sourceUrl, setSourceUrl] = useState('')
   const [description, setDescription] = useState('')
   const [palette, setPalette] = useState<string[]>([])
   const [imageAnalyzing, setImageAnalyzing] = useState(false)
@@ -362,8 +372,11 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast, setInspira
       throw new Error('This browser could not read image pixels.')
     }
     try {
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-      const { data } = context.getImageData(8, 4, 32, 40)
+      const scale = Math.max(canvas.width / bitmap.width, canvas.height / bitmap.height)
+      const drawWidth = bitmap.width * scale
+      const drawHeight = bitmap.height * scale
+      context.drawImage(bitmap, (canvas.width - drawWidth) / 2, (canvas.height - drawHeight) / 2, drawWidth, drawHeight)
+      const { data } = context.getImageData(6, 4, 36, 40)
       const samples: Array<[number, number, number]> = []
       for (let index = 0; index < data.length; index += 4) {
         if (data[index + 3] >= 128) samples.push([data[index], data[index + 1], data[index + 2]])
@@ -391,6 +404,39 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast, setInspira
       showToast(colors.length ? `Image palette detected: ${colors.join(', ')}` : 'No clear palette found; describe the colors you see.')
     } catch (error) {
       showToast(error instanceof Error ? `Image color analysis failed: ${error.message}` : 'Image color analysis failed; describe the colors you see.')
+    } finally {
+      setImageAnalyzing(false)
+    }
+  }
+
+  const loadImageFromUrl = async () => {
+    let url: URL
+    try {
+      url = new URL(sourceUrl)
+      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('Use an HTTP or HTTPS image URL.')
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Enter a valid image URL.')
+      return
+    }
+
+    setImageAnalyzing(true)
+    try {
+      const response = await fetch(url)
+      if (!response.ok) throw new Error(`The image host returned HTTP ${response.status}.`)
+      const contentType = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() ?? ''
+      if (!['image/jpeg', 'image/png', 'image/webp'].includes(contentType)) {
+        throw new Error('That is not a direct JPG, PNG or WebP image. Download the screenshot and upload it instead.')
+      }
+      const contentLength = response.headers.get('content-length')
+      if (contentLength && Number(contentLength) > 8 * 1024 * 1024) throw new Error('Use an image under 8 MB.')
+      const blob = await response.blob()
+      if (blob.size > 8 * 1024 * 1024) throw new Error('Use an image under 8 MB.')
+      const filename = decodeURIComponent(url.pathname.split('/').pop() || 'inspiration-image')
+      await upload(new File([blob], filename, { type: contentType }))
+    } catch (error) {
+      showToast(error instanceof TypeError
+        ? 'This image host blocks browser access. Download the screenshot and upload it instead.'
+        : error instanceof Error ? error.message : 'Could not load this image. Upload the screenshot instead.')
     } finally {
       setImageAnalyzing(false)
     }
@@ -435,7 +481,9 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast, setInspira
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { void upload(event.target.files?.[0]); event.target.value = '' }} />
           </label>
           {palette.length > 0 && <div className="inspiration-palette"><b>Colors sampled from your image</b><div>{palette.map((color) => <span key={color}>{color}</span>)}</div></div>}
-          <label className="link-input">{mode === 'Pinterest' ? 'Pinterest' : 'TikTok'} link<input placeholder="Paste a public link" /></label>
+          <label className="link-input">Direct image URL<input type="url" value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} placeholder="Paste a direct JPG, PNG or WebP link" /></label>
+          <button type="button" className="text-button" onClick={() => void loadImageFromUrl()} disabled={imageAnalyzing || !sourceUrl.trim()}>{imageAnalyzing ? 'Loading image…' : 'Load image from link'}<ExternalLink size={14} /></button>
+          <p className="assistive-disclaimer">Social media post links are not direct images. Download the screenshot and upload it above; direct image links are read in this browser and never sent to BAJ WEAR.</p>
           <label className="link-input">Describe the garments you see<textarea value={description} onChange={(event) => { setDescription(event.target.value); setRecreated(false) }} placeholder="Beige blazer, white trousers, brown loafers…" /></label>
           <div className="inspiration-controls">
             <label>Aesthetic<select value={imageStyle} onChange={(event) => { setImageStyle(event.target.value); setRecreated(false) }}>{styleOptions.map((style) => <option key={style}>{style}</option>)}</select></label>
@@ -443,7 +491,7 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast, setInspira
             <label>Temperature <b>{temperature}°C</b><input type="range" min="-5" max="35" value={temperature} onChange={(event) => { setTemperature(Number(event.target.value)); setRecreated(false) }} /></label>
             <label>Weather<select value={weather} onChange={(event) => { setWeather(event.target.value as WeatherCondition); setRecreated(false) }}>{(['Clear', 'Rainy', 'Windy', 'Snowy'] as const).map((condition) => <option key={condition}>{condition}</option>)}</select></label>
           </div>
-          <p className="assistive-disclaimer">The image is analyzed on your device for dominant colors only. Garment type, cut and material must be described; the selected aesthetic and those details guide the retailer searches. The image is not uploaded to a service.</p>
+          <p className="assistive-disclaimer">The image is analyzed on your device for a whole-image color palette only; colors cannot be assigned to specific garments, and garments, cuts, proportions and accessories are not identified. Describe those details for matching. Your image is not uploaded to a service.</p>
           <button className="primary-button wide" onClick={recreate} disabled={imageAnalyzing}>{imageAnalyzing ? 'Reading image colors…' : 'Create 3 inspired outfits'} <WandSparkles size={17} /></button>
         </section>
         {recreated ? <section className="comparison">
@@ -464,7 +512,7 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast, setInspira
                 <div className="missing-reference">{preview ? <img src={preview} alt={`Inspiration reference for ${query}`} /> : <div className="inspiration-reference-placeholder"><Layers3 size={22} />Describe your inspiration to see matches</div>}<span>Inspiration reference</span></div>
                 <b>{query}</b>
                 <small>Searches include the selected {imageStyle} aesthetic and the item's described color, cut and material. Confirm the results with each retailer.</small>
-                {shoppingAlternatives(shoppingQuery).map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noreferrer">{retailer} · {priceTier} <ExternalLink size={13} /></a>)}
+                <ShoppingLinks query={shoppingQuery} />
               </article>
             }) : <p>{hasTargets ? 'Your wardrobe has a close match for each described category.' : 'Add a garment description to check exact wardrobe matches.'}</p>}</div>
           </div>
@@ -567,9 +615,7 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast, setInspira
                 <div className="section-heading"><div><p className="eyebrow">LATEST INSPIRATION</p><h2>Items missing from your look</h2></div></div>
                 {inspirationMatches.length ? <div className="shopping-grid">{inspirationMatches.map((match, index) => {
                   const query = inspirationShoppingQuery(match, inspiration?.aesthetic ?? '')
-                  const alternatives = [...shoppingAlternatives(query)].sort((left, right) =>
-                    Number(right.priceTier === budget) - Number(left.priceTier === budget))
-                  return <article className="shopping-card" key={`${match.category}-${match.query}-${index}`}><p className="eyebrow">{match.category} · {inspiration?.aesthetic}</p><h2>{match.query}</h2><p>Based on your described inspiration; no close owned match was found.</p><div className="shopping-links">{alternatives.map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noreferrer">{retailer} · {priceTier} <ExternalLink size={14} /></a>)}<small>Retailer search results · Confirm product details with the retailer</small></div></article>
+                  return <article className="shopping-card" key={`${match.category}-${match.query}-${index}`}><p className="eyebrow">{match.category} · {inspiration?.aesthetic}</p><h2>{match.query}</h2><p>Based on your described inspiration; no close owned match was found.</p><ShoppingLinks query={query} preferredPrice={budget} /></article>
                 })}</div> : <div className="shopping-owned"><Check size={16} /><span>{inspiration ? 'No described missing garments right now. If the inspiration has clothing gaps, describe each garment on Recreate This Look and generate again.' : 'Generate an inspiration match first to see shopping suggestions tailored to its missing garments.'}</span></div>}
               </section>
               <div className="shopping-owned"><Check size={16} /><span><b>Recommendations follow your inspiration.</b> Describe an item on the recreation screen to see three color- and style-specific retailer searches.</span></div>
@@ -578,9 +624,7 @@ function RecreatePage({ wardrobe, saved: _saved, setSaved, showToast, setInspira
               <div className="section-heading"><div><p className="eyebrow">WARDROBE WISHLIST</p><h2>Pieces marked “Need this”</h2></div></div>
               {missing.length ? <div className="shopping-grid">{missing.map((item) => {
                 const query = wardrobeShoppingQuery(item)
-                const alternatives = [...shoppingAlternatives(query)].sort((left, right) =>
-                  Number(right.priceTier === budget) - Number(left.priceTier === budget))
-                return <article className="shopping-card" key={item.id}><div><WardrobePhoto item={item} decorative /><span>Wardrobe photo reference</span></div><p className="eyebrow">{item.category}</p><h2>{item.name}</h2><p>{item.color} · {item.material} · {item.fit}</p><div className="shopping-links">{alternatives.map(({ retailer, priceTier, url }) => <a key={retailer} href={url} target="_blank" rel="noreferrer">{retailer} · {priceTier} <ExternalLink size={14} /></a>)}<small>Search results · Confirm product details with the retailer</small></div></article>
+                return <article className="shopping-card" key={item.id}><div><WardrobePhoto item={item} decorative /><span>Wardrobe photo reference</span></div><p className="eyebrow">{item.category}</p><h2>{item.name}</h2><p>{item.color} · {item.material} · {item.fit}</p><ShoppingLinks query={query} preferredPrice={budget} /></article>
               })}</div>
                 : <div className="shopping-empty"><h2>No unowned wardrobe items yet</h2><p>Mark pieces you want in your wardrobe, or match an inspiration to find specific gaps.</p><div className="shopping-empty-actions"><button className="primary-button" onClick={() => navigate('wardrobe')}>Update ownership <ChevronRight size={16} /></button><button className="primary-button" onClick={() => navigate('recreate')}>Match an inspiration <ChevronRight size={16} /></button></div></div>}
               </section>
